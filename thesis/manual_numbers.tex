@@ -85,9 +85,11 @@
 % --repeat 100` on the ZCU104 under PetaLinux 2022.2, timed with clock_gettime
 % on the A53 from LOAD_IMAGE to the result - the image DMA plus the whole run.
 % The only on-board timing there is: the accelerator has no cycle-counter
-% register, and the bare-metal app prints no time. Blobs: the export of
-% \thCkptSha. The spread is +-3 us, because the schedule does not depend on
-% the data.
+% register, and the bare-metal app prints no time. Blobs: the export of the
+% PREVIOUS checkpoint, 268f85f714d3 - not \thCkptSha, which has named the
+% leaf-split checkpoint since the 2026-10-23 redeploy (DD-036).
+% TODO(BOARD): re-measure with the redeployed model. The spread is +-3 us,
+% because the schedule does not depend on the data.
 \newcommand{\thBoardMs}{6.659}
 \newcommand{\thBoardMinMs}{6.657}
 \newcommand{\thBoardMaxMs}{6.663}

@@ -14,6 +14,41 @@
 \chapter{Related Work}
 \label{chap:related}
 
+Section~\ref{sec:motivation-hardware} placed this thesis between two groups of
+prior work. The first group runs plant disease classifiers on edge devices. The
+second builds FPGA accelerators for CNNs such as MobileNetV2. This chapter
+reviews both groups. Its aim is to establish what each group has shown and what
+remains open.
+
+% CHECK: the four criteria and the roadmap below are written from the planning
+% comments of the four sections, which are all still empty. Revisit both once
+% the sections are drafted.
+The review compares prior work on four criteria. The first is how a study split
+its data, because the split decides what its reported accuracy measures. The
+second is what a study reports, and under which conditions: accuracy, latency,
+throughput, power and energy per inference. The third is whether, and how, the
+deployed model is checked against the trained one: by its accuracy after
+quantization, or bit for bit. The fourth concerns the accelerators alone. It
+asks whether a design is hand-written RTL, generated with high-level synthesis
+or a toolflow, or taken from a vendor IP core. It also asks whether
+the design serves a single network or many. Two topics are left to other
+chapters. Chapter~\ref{chap:background} defines the concepts that the review
+uses, such as depthwise separable convolution, quantization, high-level
+synthesis and loop tiling.
+% CHECK: TODO(COMPARISON) - Section~\ref{sec:comparison} is still a plan. The
+% next sentence says only where the comparison goes, not what it finds.
+The comparison of the accelerator with edge devices and with the published
+work reviewed here is the subject of Section~\ref{sec:comparison}.
+
+Section~\ref{sec:related-plant} covers deep learning methods that detect plant
+diseases from images, and how the data split affects their reported accuracy.
+Section~\ref{sec:related-edge} turns to such classifiers running on edge
+devices built around a CPU or a GPU. FPGA accelerators for CNNs follow in
+Section~\ref{sec:related-accel}, grouped by the design decisions they make
+rather than by date. Finally, Section~\ref{sec:positioning} sets out how this
+thesis differs from the work reviewed, including where its scope is narrower.
+
+
 \section{Deep Learning for Plant Disease Detection}
 \label{sec:related-plant}
 % PlantVillage [hughes2015plantvillage] and the CNN baseline
