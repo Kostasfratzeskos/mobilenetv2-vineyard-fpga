@@ -1,129 +1,105 @@
 % !TEX root = ../main.tex
 % ===========================================================================
-% SOURCES: docs/references/*.pdf (the papers are already in the repository)
-%          docs/controller_design.md sections 1-2 (the Angel-Eye / WP486 study
-%          that chose this architecture) - in Greek, translate as you go
-%          [karim2024grapeedge]: the PDF is OUTSIDE the repository, in the
-%          parent folder ("real-time grape leaf disease classification via an
-%          edge device with a lightweight CNN.pdf"); copy it to docs/references/
-%          with the others
+% SOURCES: the author's own text of Chapter 2 (branch thesis-writing-v2),
+%            reviewed on 2026-11-26. Every cited claim was checked against its
+%            source that day; the comments in references.bib give the pages.
+%          docs/design_decisions.md: DD-002 (hand-written Verilog-2001),
+%            DD-006 (bit-exact, layer by layer), DD-007 (weights in DDR,
+%            activations on chip), DD-036 (the controlled comparison)
 %
-% WRITE THIS AFTER the design chapters. "Positioning" is a claim about what you
-% built, so it cannot be written before you have written what you built.
+% THE STATUS BELOW IS EXACT ON 2026-11-26, AND IT WILL MOVE:
+%   TODO(COMPARISON) nothing of DD-036's comparison is measured yet. The last
+%                    sentence describes how it is designed. Once it has been
+%                    measured, state its outcome there.
+%
+% The chapter is flat by the author's choice. Three comments in other chapters
+% still name its former sections (background.tex:107, exper_eval.tex:204,
+% profiling.tex:57); they are comments, so nothing breaks.
 % ===========================================================================
 \chapter{Related Work}
 \label{chap:related}
 
-Section~\ref{sec:motivation-hardware} placed this thesis between two groups of
-prior work. The first group runs plant disease classifiers on edge devices. The
-second builds FPGA accelerators for CNNs such as MobileNetV2. This chapter
-reviews both groups. Its aim is to establish what each group has shown and what
-remains open.
+Several studies have applied CNNs to the automated recognition of plant diseases from
+leaf images. Mohanty et al.~\cite{mohanty2016plantdisease} trained a deep CNN on 54,306
+images of healthy and diseased leaves from the PlantVillage dataset, covering 14 crop
+species and 26 diseases, and achieved an accuracy of 99.35\% on a held-out test set.
+Too et al.~\cite{too2019comparative} carried out an empirical comparison of several
+state-of-the-art CNN architectures fine-tuned for plant disease identification, showing
+that fine-tuning networks pre-trained on a general-purpose dataset such as ImageNet is an
+effective starting point for this task. Ferentinos~\cite{ferentinos2018deep} extended
+this approach to 87,848 images of 25 plant species in 58 classes, reaching a success
+rate of 99.53\%. However, the images used in these early studies were largely collected
+under controlled conditions~\cite{mohanty2016plantdisease}, which limits how well the
+reported accuracy transfers to photographs taken in the field. When their best models
+were tested on two small sets of images collected from trusted online sources, accuracy
+fell to 31.40\% and 31.69\%~\cite{mohanty2016plantdisease}.
 
-% CHECK: the four criteria and the roadmap below are written from the planning
-% comments of the four sections, which are all still empty. Revisit both once
-% the sections are drafted.
-The review compares prior work on four criteria. The first is how a study split
-its data, because the split decides what its reported accuracy measures. The
-second is what a study reports, and under which conditions: accuracy, latency,
-throughput, power and energy per inference. The third is whether, and how, the
-deployed model is checked against the trained one: by its accuracy after
-quantization, or bit for bit. The fourth concerns the accelerators alone. It
-asks whether a design is hand-written RTL, generated with high-level synthesis
-or a toolflow, or taken from a vendor IP core. It also asks whether
-the design serves a single network or many. Two topics are left to other
-chapters. Chapter~\ref{chap:background} defines the concepts that the review
-uses, such as depthwise separable convolution, quantization, high-level
-synthesis and loop tiling.
-% CHECK: TODO(COMPARISON) - Section~\ref{sec:comparison} is still a plan. The
-% next sentence says only where the comparison goes, not what it finds.
-The comparison of the accelerator with edge devices and with the published
-work reviewed here is the subject of Section~\ref{sec:comparison}.
+More recent work has focused specifically on grapevine. Liu et al.~\cite{liu2020grape}
+proposed a dedicated CNN, DICNN, that identifies six common grape leaf diseases and pests
+with an overall accuracy of 97.22\%, outperforming the GoogLeNet and ResNet-34 baselines
+by 2.97 and 2.55 percentage points, respectively. Karim et al.~\cite{karim2024grapeedge}
+adopted a lightweight approach, deploying a modified MobileNetV3-Large model on an NVIDIA
+Jetson Nano for the real-time classification of grape leaf diseases. Morellos
+et al.~\cite{morellos2024iot} followed a similar direction within an Internet of Things
+(IoT) service: a MobileNetV2 model, fine-tuned through transfer learning on a
+commercially available online dataset, the Eden Library, and preceded by a Mobile-UNet
+segmentation stage, was deployed on a Raspberry Pi~4 and validated in an organic
+vineyard, where it distinguished esca-affected from healthy plants with 94.1\% accuracy,
+against 98.5\% on its validation data, in approximately \SI{330}{\milli\second} per
+image, including the segmentation stage. While these works demonstrate that CNNs can
+recognise grapevine diseases with high accuracy, they rely on GPUs or general-purpose
+embedded platforms, such as the Jetson Nano and the Raspberry Pi~4, for inference, and
+none of them addresses execution on custom hardware.
 
-Section~\ref{sec:related-plant} covers deep learning methods that detect plant
-diseases from images, and how the data split affects their reported accuracy.
-Section~\ref{sec:related-edge} turns to such classifiers running on edge
-devices built around a CPU or a GPU. FPGA accelerators for CNNs follow in
-Section~\ref{sec:related-accel}, grouped by the design decisions they make
-rather than by date. Finally, Section~\ref{sec:positioning} sets out how this
-thesis differs from the work reviewed, including where its scope is narrower.
+Only a few efforts have targeted FPGAs for plant disease recognition. Luo
+et al.~\cite{luo2023fpga} designed LiteCNN, a seven-layer network trained with knowledge
+distillation, and implemented its accelerator, with half-precision floating-point data,
+on a Zynq-7020 FPGA board, achieving 95.71\% accuracy at \SI{71}{\milli\second} per
+frame with a power consumption of \SI{2.41}{\watt}. Zheng et al.~\cite{zheng2025dist}
+deployed MobileNetV2, trained with knowledge distillation, on a Zynq-7020 device using
+16-bit fixed-point arithmetic, reaching 97.41\% accuracy on an eight-class rice disease
+dataset with a latency of \SI{43}{\milli\second} per frame and a power consumption of
+about \SI{3.2}{\watt}. In a related study~\cite{zheng2025rice}, the same group reported
+95.8\% accuracy, a latency of \SI{53}{\milli\second} per frame, a power consumption of
+\SI{3.09}{\watt} and a throughput of 35.7~GOPS. Both designs by Zheng et al.\ were
+developed with High-Level Synthesis (HLS), and all three accelerators target small,
+low-cost Zynq-7020 devices.
 
+Outside agriculture, Bai et al.~\cite{bai2018dwsep} proposed a scalable CNN accelerator
+optimised for depthwise separable convolution, the building block of MobileNetV2.
+Implemented on an Arria~10 SoC FPGA, their design classifies an ImageNet image in
+\SI{3.75}{\milli\second} (approximately 266.6 frames per second), a $20\times$ speed-up
+over a CPU. This result supports the view that the regular structure of MobileNetV2 is
+well suited to FPGA implementation, although the design was not evaluated on a plant
+disease task. Hand-written accelerators are not the only option. Wu
+et al.~\cite{wu2019high} presented a processor for MobileNets with separate engines for
+pointwise and depthwise convolution, implemented on Zynq UltraScale+ devices, and the
+vendor provides a ready-made deep learning processing unit (DPU) of this kind as an IP
+core~\cite{xilinx_pg338}. On the Zynq-7020 used by Zheng et al., such a DPU classified
+their images in \SI{139}{\milli\second}, against \SI{43}{\milli\second} for their own
+design~\cite{zheng2025dist}. Finally, automated toolflows generate an accelerator, in HLS
+or in RTL, directly from a high-level description of the
+network~\cite{venieris2018toolflows}.
 
-\section{Deep Learning for Plant Disease Detection}
-\label{sec:related-plant}
-% PlantVillage [hughes2015plantvillage] and the CNN baseline
-% [mohanty2016plantdisease]; the grapevine IoT service [morellos2024iot].
-% The point to land: the accuracy problem is largely solved in software, and
-% the open problem is doing it in the field within a power budget. That is the
-% gap this thesis addresses, and it is why the thesis is an architecture
-% contribution rather than a modelling one.
-%
-% Be explicit about the dataset-leakage issue here as well as in
-% Section~\ref{sec:leakage}: published accuracies on PlantVillage-derived splits are
-% frequently inflated by images of the same leaf on both sides of the split -
-% augmented copies, and, less visibly, the several photographs PlantVillage
-% took of every leaf. [mohanty2016plantdisease] kept each leaf's photos on one
-% side and published the leaf grouping that makes this possible; a split by
-% file or by image id ignores it. This thesis found both kinds in its own
-% splits (DD-034) and now splits by leaf using that grouping.
-
-\section{Plant-Disease Classifiers on Edge Devices}
-\label{sec:related-edge}
-% NEW SECTION (\DD{036}): the CPU and GPU boards a deployment would use,
-% because Section~\ref{sec:comparison} measures two of them.
-% The anchor is [karim2024grapeedge]: a MobileNetV3-Large-based CNN for grape
-% leaves on a Jetson Nano B01 with TensorFlow Lite, about 3.4 W on average
-% while predicting (their figure) - the closest published work to this one.
-% Read it for three things and say each plainly:
-%   - what it reports: accuracy, frames per second, watts;
-%   - what it does not: energy per inference measured at batch 1 the way
-%     Section~\ref{sec:power} measures it, and any check that the deployed
-%     model computes what the trained one does;
-%   - how it split its data (a Kaggle copy of the grape images): the leakage
-%     of Section~\ref{sec:leakage} applies to any per-image split, so if theirs
-%     is one, say so as a fact about the split, not as an accusation.
-% Then the point to land: this thesis does not quote their Nano numbers as
-% its baseline - it measures its own model on a Nano (and a Raspberry Pi 4),
-% so the comparison is between platforms, not between papers.
-
-\section{CNN Accelerators on FPGAs}
-\label{sec:related-accel}
-% Organise by what each one decided, not chronologically:
-%   - loop tiling / design-space exploration: [zhang2015optimizing],
-%     [ma2017optimizing]
-%   - embedded end-to-end flows: [qiu2016goingdeeper], [guo2018angeleye]
-%   - framework generators: [umuroglu2017finn], [venieris2016fpgaconvnet],
-%     [duarte2018hls4ml]
-%   - depthwise-separable specifically: [bai2018dwsep]
-%   - dataflow taxonomy and the energy argument: [chen2017eyeriss],
-%     [sze2017efficient]
-%   - the vendor answer: the Xilinx DPU [xilinx_pg338]
-% Angel-Eye [guo2018angeleye] deserves the most space: it is the closest
-% comparable (embedded Zynq, quantised, instruction-driven) and it is what
-% controller_design.md actually studied before choosing this architecture.
-
-\section{Positioning of This Thesis}
-\label{sec:positioning}
-% Four honest distinctions, none of them "ours is faster":
-%
-%   1. VERIFICATION. Most of the accelerator literature reports accuracy after
-%      quantisation. This design reports bit-exactness against its own software
-%      reference - \thElements elements over \thInstructions instructions - which
-%      is a strictly stronger and much rarer claim. Chapter~\ref{chap:verification}.
-%
-%   2. HAND-WRITTEN RTL over HLS [xilinx_pg338, venieris2016fpgaconvnet]. Say
-%      plainly that this costs development time and buys control; cite the
-%      timing work in Chapter~\ref{chap:timing} as the evidence that the control was
-%      worth having, since the 4.6x Fmax improvement came from decisions at a
-%      level HLS does not expose.
-%
-%   3. SCOPE. A single network, fully specialised, rather than a general
-%      framework. The instruction set exists (Chapter~\ref{appendix:isa}) but it compiles one
-%      model. Say so; it is a limitation, not a feature.
-%
-%   4. THE COMPARISON IS MEASURED, NOT QUOTED (\DD{036}). The CPU and GPU
-%      figures come from this model, these test images and this meter on a
-%      Raspberry Pi 4 and a Jetson Nano - not from other papers' tables, which
-%      mix networks, datasets, splits and power conventions. Published numbers
-%      ([karim2024grapeedge], Section~\ref{sec:related-accel}) appear only as
-%      context, with that caveat stated before them.
+This thesis differs from the above works in several respects. Rather than relying on
+HLS, which Zheng et al.\ adopted explicitly in place of traditional hardware description
+languages~\cite{zheng2025dist}, the accelerator is written by hand in Verilog-2001, which
+gives full control over the datapath and the memory organisation at the register-transfer
+level. It executes the network in 8-bit integer-only arithmetic in dedicated hardware,
+instead of the 16-bit fixed-point~\cite{zheng2025dist,zheng2025rice} or half-precision
+floating-point~\cite{luo2023fpga} data of earlier FPGA designs, and every layer of the
+hardware is verified bit for bit against a software integer reference model.
+Neither~\cite{zheng2025dist} nor~\cite{zheng2025rice} reports a verification of this kind.
+In addition, all activations remain in on-chip memory throughout inference,
+whereas~\cite{zheng2025rice} keeps its feature maps in external DDR3 memory. The design
+runs on a Zynq UltraScale+ MPSoC and addresses grapevine diseases specifically. Finally,
+\cite{luo2023fpga,zheng2025dist,zheng2025rice} also compare their designs with other
+devices, but under different conditions: in~\cite{zheng2025dist}, for example, the
+Raspberry Pi and the Jetson TX2 ran an FP16 version of the model against a 16-bit design
+on the FPGA, and the Jetson TX2 was the fastest of the three, at \SI{29}{\milli\second}
+per image.
+% TODO(COMPARISON): DD-036's comparison is not measured yet (see the header).
+In this thesis, the comparison is controlled: the same model, test images and
+preprocessing are used on a Raspberry Pi~4, an NVIDIA Jetson Nano and the FPGA, the
+Raspberry Pi~4 also runs the bit-exact C model of the integer arithmetic, and one power
+meter measures all three boards.

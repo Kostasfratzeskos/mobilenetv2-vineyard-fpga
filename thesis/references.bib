@@ -12,6 +12,12 @@
 
 % --- application: plant disease -------------------------------------------
 
+% Chapter 2 (v2), checked 2026-11-26 against the PDF: trained on the Eden
+% Library, a "commercially available online dataset" (Abstract; p. 3); Mobile-UNet
+% segmentation before classification (p. 15); validated in the vineyard of an
+% organic winery (pp. 2-3), scored as healthy vs. esca only, 0.941 against 0.985
+% on the validation data (Tables 4 and 6, p. 16); 330 ms is the whole pipeline,
+% segmentation included (p. 17).
 @article{morellos2024iot,
   author  = {Morellos, Antonios and Dolaptsis, Konstantinos and Tziotzios, Georgios
              and Pantazi, Xanthoula Eirini and Kateris, Dimitrios and Berruto, Remigio
@@ -34,6 +40,11 @@
   year    = {2015},
 }
 
+% Chapters 1-2 (v2), checked 2026-11-26 against the PDF: "54,306 images of
+% diseased and healthy plant leaves collected under controlled conditions",
+% "14 crop species and 26 diseases", "99.35% on a held-out test set"
+% (Abstract); 31.40% and 31.69% on two sets of 121 and 119 images from trusted
+% online sources (p. 7).
 @article{mohanty2016plantdisease,
   author  = {Mohanty, Sharada P. and Hughes, David P. and Salath{\'e}, Marcel},
   title   = {Using Deep Learning for Image-Based Plant Disease Detection},
@@ -135,6 +146,9 @@
 
 % Chapter 1 (Motivation): deep learning for plant disease detection, and
 % across agriculture.
+% Chapter 2 (v2), 2026-11-26: 87,848 images, 25 plants, 58 classes, 99.53%.
+% Checked against copies of the abstract only (the publisher blocks automated
+% access); the figures agree across them.
 @article{ferentinos2018deep,
   author  = {Ferentinos, Konstantinos P.},
   title   = {Deep Learning Models for Plant Disease Detection and Diagnosis},
@@ -143,6 +157,20 @@
   pages   = {311--318},
   year    = {2018},
   doi     = {10.1016/j.compag.2018.01.009},
+}
+
+% Chapter 2 (v2), checked 2026-11-26 against the abstract (Semantic Scholar):
+% fine-tuned VGG-16, Inception V4, ResNet-50/101/152 and DenseNet-121 compared
+% on 38 PlantVillage classes. Details from Crossref (vol. 161, June 2019).
+@article{too2019comparative,
+  author  = {Too, Edna Chebet and Li, Yujian and Njuki, Sam and Liu, Yingchun},
+  title   = {A Comparative Study of Fine-Tuning Deep Learning Models for Plant
+             Disease Identification},
+  journal = {Computers and Electronics in Agriculture},
+  volume  = {161},
+  pages   = {272--279},
+  year    = {2019},
+  doi     = {10.1016/j.compag.2018.03.032},
 }
 
 @article{kamilaris2018deep,
@@ -520,6 +548,10 @@
   doi     = {10.1145/3289185},
 }
 
+% Chapter 2 (v2), checked 2026-11-26 against arXiv:1803.05900v1: a toolflow
+% maps "any input high-level description of a CNN to a hardware architecture"
+% (p. 2). Of its 13 toolflows, three generate Vivado HLS and two OpenCL; the
+% rest generate RTL (Sec. 2.2.2, p. 4) - so not "mostly HLS".
 @article{venieris2018toolflows,
   author  = {Venieris, Stylianos I. and Kouris, Alexandros and
              Bouganis, Christos-Savvas},
@@ -537,6 +569,10 @@
 % and one for depthwise convolution, on ZU2 and ZU9 MPSoCs. The 8-bit
 % MobileNetV2 detail was checked against the authors' FPL 2019 slides; the
 % paper itself was not accessible.
+% Chapter 2 (v2), 2026-11-26, abstract (Semantic Scholar): "two dedicated
+% computing engines named Conv Engine and Dwcv Engine" for pointwise and
+% depthwise convolution, on "ZU2 and ZU9 MPSoC FPGAs". The abstract does NOT
+% say the processor is instruction-driven, so Chapter 2 does not either.
 @inproceedings{wu2019high,
   author    = {Wu, Di and Zhang, Yu and Jia, Xijie and Tian, Lu and
                Li, Tianping and Sui, Lingzhi and Xie, Dongliang and Shan, Yi},
@@ -562,11 +598,20 @@
   doi     = {10.1016/j.sasc.2024.200088},
 }
 
-% Chapter 1 (v2): FPGA accelerators for plant disease recognition. The three
-% entries below were checked against Crossref on 2026-11-26 (titles, venues,
-% authors); their full texts were not read. Zheng et al. (Electronics) run a
-% MobileNetV2 on a ZYNQ-AC7Z020 built with HLS (abstract), for rice leaves:
-% the closest prior work, to be discussed in the related-work chapter.
+% Chapters 1-2 (v2): FPGA accelerators for plant disease recognition, checked
+% 2026-11-26. Bibliographic details from Crossref.
+% luo2023fpga: abstract and highlights only (provided by the author): LiteCNN,
+%   7 layers, knowledge distillation, "half float data", ZYNQ Z7-Lite 7020,
+%   95.71%, 0.071 s per frame, 2.41 W; compared with other devices.
+% zheng2025dist: full PDF. HLS "in place of traditional Hardware Description
+%   Language (HDL) development" (p. 3); 8 classes (pp. 12, 14); DIST with a
+%   ResNet50 teacher (p. 4); intermediate results in BRAM (p. 7); 97.41%,
+%   43 ms; power 3.21 W (Abstract) but 3.154/3.15 W (Tables 2, 3, 6); DPU-P on
+%   the same chip 139 ms; "16-bit fixed-point" FPGA against FP16 TFLite on the
+%   Raspberry Pi 4B and Jetson TX2, the TX2 at 29 ms (p. 15, Table 6).
+% zheng2025rice: full PDF. 16-bit (Abstract; int16, p. 7); HLS; 95.8%, 53 ms,
+%   3.09 W, 35.7 GOPS (Abstract); feature maps in external DDR3 (p. 7).
+%   Received 30 Dec 2024, before zheng2025dist, so it is not its follow-up.
 @article{luo2023fpga,
   author  = {Luo, Yuexuan and Cai, Xiang and Qi, Jiandong and Guo, Dongdong and
              Che, Wenqing},
@@ -676,6 +721,8 @@
 
 % The vendor DPU. Pinned by Chapter 1 to v4.1 (2023-01-23), the version for
 % the 2022.2 tools this project uses, which AMD published.
+% Its Features page: each core has a master interface "for instruction fetch"
+% (checked 2026-11-26), i.e. the DPU is a processor, not a fixed datapath.
 @misc{xilinx_pg338,
   title        = {{DPUCZDX8G} for {Zynq UltraScale+ MPSoCs} Product Guide},
   howpublished = {PG338 (v4.1)},
