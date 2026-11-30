@@ -2790,3 +2790,154 @@ Leaf Blight   3   3   0  19
   checked.
 - The largest accumulator value seen is 8,631,016, inside the provable bound of 8,971,923.
 - GVLiD's test split has now been scored once. Nothing is chosen on it from here on.
+
+### 2026-11-30 (later) - Retrained on PlantVillage + GVLiD: 99.37% int8 on GVLiD's test split, and PlantVillage's holds at 99.84%
+
+DD-037's option B, the GVLiD guide's Steps 6-9. The new checkpoint is
+`software/runs/mobilenetv2_grape_pv_gvlid.pth` (sha256 `147d289792f2...`). It was committed in
+9bb9501 before either test split was scored. It is not deployed: `software/export/`, the golden
+sets and the SD cards are still `1b536a3033c8`'s.
+
+#### The training roots
+
+Built by copying, with the commands in `data/README.md`:
+
+```
+grape_pv_gvlid/train          Black Rot 891   ESCA 1456   Healthy 1048   Leaf Blight 859   total 4254
+grape_pv_gvlid/val            Black Rot 193   ESCA  316   Healthy  225   Leaf Blight 183   total  917
+grape_pv_gvlid/test           Black Rot  16   ESCA  110   Healthy  168   Leaf Blight  25   total  319   (GVLiD's)
+grape_pv_gvlid_pvtest/test    Black Rot 176   ESCA  208   Healthy   73   Leaf Blight 160   total  617   (PlantVillage's)
+```
+
+- A scratch script compared every file with its source by MD5. None is missing, none is extra,
+  none differs, and no PlantVillage name clashes with a GVLiD one. `grape_pv_gvlid_pvtest/val` is
+  `grape_pv_gvlid/val`.
+- **One failure.** The first merged `split.csv` began with 170 bytes that aren't CSV:
+  `ESC]633;E;{ cat data/grape_leafsplit/split.csv...` These are VS Code's shell-integration markers.
+  The merge command in `data/README.md` and the guide redirected a `{ ...; } > file` group. Inside
+  the group, the terminal's command hook writes to the redirected output, so the markers went into
+  the file. The rest of the file was byte-identical to what it should have been, so the damage was
+  the header's first column name.
+  - Training and calibration don't read `split.csv`. `evaluate.py` reads only its `class`, `file`
+    and `group` columns.
+  - It was rebuilt before Step 9 with two plain redirects. Both copies now have sha256
+    `ea9de0bb32dd...d037` and 6,108 lines.
+  - `data/README.md` now uses the plain redirects and records the hash.
+
+#### Training and calibration
+
+`python train/train.py --data ../data/grape_pv_gvlid --out runs/mobilenetv2_grape_pv_gvlid.pth`
+ran with DD-034's recipe unchanged. The checkpoint records 20 epochs, batch 32, lr 0.01 with a
+cosine schedule, weight decay 4e-5, seed 42, ImageNet weights and the backbone trained.
+
+- Epoch 18 was chosen on val: accuracy 0.99782 (915/917, derived) and loss 0.01136. Log:
+  `software/runs/mobilenetv2_grape_pv_gvlid.csv`.
+- Epochs took about 75 s on the laptop GPU, 25.4 min in all (the sum of the log's seconds column;
+  derived).
+- `quantize.py` calibrated on the same root. Re-running it into a scratch file reproduced
+  `quant_scales_grape_pv_gvlid.json` (sha256 `dff7c02a...`) byte for byte. Its output:
+
+```
+FLOAT  val acc: 99.78%
+   Black Rot     99.5%
+   ESCA         100.0%
+   Healthy      100.0%
+   Leaf Blight   99.5%
+
+INT8   val acc: 99.78%   (drop +0.00 pts)
+   Black Rot     99.5%
+   ESCA         100.0%
+   Healthy      100.0%
+   Leaf Blight   99.5%
+```
+
+- **The input scale is unchanged:** `features.0.0` spans -2.117904 to 2.640000, so its scale is
+  0.020787402987480164, as before. The export will confirm this. Unchanged, it leaves the
+  preprocessing, the camera front end and the bare-metal app's constants as they are.
+- At most 2 of the 917 val photographs are wrong, one Black Rot and one Leaf Blight. So GVLiD's val
+  accuracy is at least 312/314 (derived). Val chose the epoch, so this is a selection score, not a
+  result.
+
+#### The two test splits, scored once
+
+From `software/`, after 9bb9501, each with `--ckpt runs/mobilenetv2_grape_pv_gvlid.pth --scales
+runs/quant_scales_grape_pv_gvlid.json`:
+`evaluate.py --data ../data/grape_pv_gvlid --split test` into
+`runs/mobilenetv2_grape_pv_gvlid_test.json`, and `--data ../data/grape_pv_gvlid_pvtest` into
+`runs/mobilenetv2_grape_pv_gvlid_pvtest.json`. From the two reports:
+
+```
+                   images groups  float              int8               int8 95% CI per image  per group        int8 macro-F1
+GVLiD test           319    289   99.69% (318/319)   99.37% (317/319)   [97.74, 99.83]         [97.61, 99.84]   0.9785
+PlantVillage test    617    155   99.84% (616/617)   99.84% (616/617)   [99.09, 99.97]         [97.27, 99.99]   0.9985
+
+int8 confusion, GVLiD test (rows true; columns Black Rot, ESCA, Healthy, Leaf Blight)
+Black Rot     15    0    1    0
+ESCA           0  110    0    0
+Healthy        0    0  168    0
+Leaf Blight    1    0    0   24
+
+int8 confusion, PlantVillage test
+Black Rot    175    0    0    1
+ESCA           0  208    0    0
+Healthy        0    0   73    0
+Leaf Blight    0    0    0  160
+```
+
+The errors:
+- **GVLiD, int8:**
+  - `Black Rot/gvlid_blackrot_0101.png` is called Healthy. The float model gets it right. It is the
+    only photograph of the 319 on which int8 and float disagree.
+  - `Leaf Blight/gvlid_blight_0005.png` is called Black Rot, by the float model too.
+- **PlantVillage:** `Black Rot/86e14bdf-...___FAM_B.Rot 0399.JPG` is called Leaf Blight, by both
+  float and int8. int8 and float agree on all 617.
+
+Against the deployed model, on the same files (each report's `file_list_sha256` equals the old
+model's report's):
+
+```
+                         1b536a3033c8 (deployed)    147d289792f2 (new)
+GVLiD test, float        22.88% (73/319)            99.69% (318/319)
+GVLiD test, int8         21.94% (70/319)            99.37% (317/319)
+PlantVillage, float      99.84% (616/617)           99.84% (616/617)
+PlantVillage, int8       99.68% (615/617)           99.84% (616/617)
+int8/float disagree      GVLiD 31, PlantVillage 1   GVLiD 1, PlantVillage 0
+```
+
+**Read by DD-037's rule, fixed before training:**
+- GVLiD's int8 per-class recall, each with a 95% Wilson interval per image (derived, scratch
+  script):
+  - Black Rot 15/16 = 93.75%, [71.7, 98.9];
+  - ESCA 110/110, [96.6, 100];
+  - Healthy 168/168, [97.8, 100];
+  - Leaf Blight 24/25 = 96.00%, [80.5, 99.3].
+- Macro-F1 is 0.9785. Always answering Healthy would score 52.66% (derived).
+- Black Rot and Leaf Blight rest on 16 and 25 photographs, so their intervals reach down to 72% and
+  80%.
+
+**What the reports already say about the hardware:**
+- Both reports carry `s_logit` 7.720311e-04, because both roots share one val/. The export will
+  deploy that value, and `QP_LOGIT_SCALE` changes from 8.127818e-04.
+- The accumulator bound is 6,161,553 (24 bits) and fits `ACC_W = 26`. The deployed model's is
+  8,971,923 (25 bits). The largest values seen are 830,423 on GVLiD and 1,059,524 on PlantVillage.
+
+**What the GVLiD number does not show:**
+- **Unseen plants.** GVLiD's split groups look-alike photographs, not plants or vineyards. Its
+  metadata can't say which plant a photograph shows. The same plant can be in train and test from
+  another angle, so 99.37% is the score on photographs like GVLiD's, not on a vineyard the model
+  has never seen.
+- **Disease versus framing.** Framing and background go with the class: Healthy and ESCA are mostly
+  canopy views, Black Rot and Leaf Blight mostly close-ups (the entry above). In training, Black
+  Rot is 93% lab photographs (828 of 891). The score can't separate the disease from either.
+
+Both test splits have now been scored once with this checkpoint. These numbers are final for
+`147d289792f2`, and nothing is changed in response to them.
+
+#### Next
+
+- Commit the two reports and these records.
+- Redeploy (guide Steps 10-12) with
+  `/redeploy-model runs/mobilenetv2_grape_pv_gvlid.pth runs/quant_scales_grape_pv_gvlid.json`.
+  The golden sets follow DD-037's rule. The gates: the export's bound and cross-check, shifts below
+  64, `program.hex` unchanged, and the input scale.
+- Then the board (Steps 13-15), and the thesis numbers and text (Steps 16-18).

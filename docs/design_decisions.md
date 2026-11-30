@@ -2145,3 +2145,11 @@ argmax over the 4 int16 logits is the predicted class.
     which is what the camera sees.
 
 - Revisit if: the supervisor prefers A or C, or a relabelled version of GVLiD appears.
+
+- **The result, 2026-11-30** (`docs/lab_notebook.md`, 2026-11-30 (later)):
+  - Checkpoint `147d289792f2`, committed in 9bb9501 before either test split was scored.
+  - **GVLiD test, int8:** 99.37% (317/319), macro-F1 0.9785. Recall: Black Rot 15/16, ESCA 110/110,
+    Healthy 168/168, Leaf Blight 24/25. Always answering Healthy would score 52.7%.
+  - **PlantVillage test, int8:** 99.84% (616/617). DD-034's model scored 99.68%.
+  - The accumulator bound is 6,161,553 (24 bits) and fits `ACC_W = 26`.
+  - Not deployed yet; the redeploy is next.

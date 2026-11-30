@@ -16,10 +16,14 @@ bit-exact against the known answer); Stretch reached on 2026-10-22 (a USB webcam
 on the board under Linux, the known answers bit-exact for all four classes, 6.66 ms per image).
 Those board runs used the previous model. Since 2026-10-23 the repository holds the leaf-split
 model on every platform (DD-036): bit-exact in all 35 testbenches, not yet run on the board.
+On 2026-11-30 a model trained on PlantVillage plus GVLiD's field photographs (DD-037,
+`147d289792f2`) scored 99.37% int8 on GVLiD's test split, where the deployed model scores 21.94%.
+On PlantVillage's test split it scored 99.84%. It is not redeployed yet.
 
 The evaluation also runs **the same model on two edge devices** — a Raspberry Pi 4 (CPU) and a
-Jetson Nano (GPU) — on the same test images, with the same measurements (DD-036). The dataset is
-final: PlantVillage's grape leaves, split by leaf (DD-034); no field photographs in this thesis.
+Jetson Nano (GPU) — on the same test images, with the same measurements (DD-036). The data is two
+datasets, each with its own test number: PlantVillage's grape leaves, split by leaf (DD-034), and,
+since 2026-11-30, GVLiD's field photographs, split by look-alike group (DD-037).
 
 ## The verification spine
 The software int8 model produces the exact integer output of every layer — the *golden vectors*.
