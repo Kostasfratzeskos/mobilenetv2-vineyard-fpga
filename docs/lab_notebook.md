@@ -2700,3 +2700,89 @@ Not done: **the board re-run.** The board results of 2026-10-07 and 2026-10-22 a
 model's. The timing should carry over, because the cycle counts are identical, but the board
 decides that. The known answers have to be re-run with the new cards and the new `vinecam`; in the
 thesis they are marked `TODO(BOARD)`. Then the ONNX file, the Pi and the Nano.
+
+### 2026-11-30 - GVLiD: a third of the archive is copies, and the deployed model scores 21.94% on field photos
+
+GVLiD (Mendeley Data wkymf8bhcg v5, CC BY 4.0; GVLiD.rar sha256 3c867ee2...aa76f) is the
+field-photograph set DD-034's revisit clause waited for. The plan is to train on it together with
+PlantVillage (DD-037, proposed). First: clean it, split it, and score the deployed model on it.
+
+#### The archive, cleaned and split
+
+The copy in `data/gvlid_raw/DATA/` matches the archive's CRC32 and size for all 3,477 images.
+`software/train/prepare_gvlid.py` (4f6428c), dry run:
+
+```
+source: 3477 images in 4 class folders; ignored folders ['docs']
+fingerprinting (MD5, and a dHash under 8 rotations/flips) ...
+  1000/3477
+  2000/3477
+  3000/3477
+  sizes: {'1080x1080 RGB': 3477}; Pillow 11.1.0
+  source fingerprint (sha256 over names + MD5s): 9865497c091313793250a9c8ff3463cb903c2e323f43a4113c427e8866e1b4fb
+
+folder        files  distinct  two-label   kept   (distinct = unique bytes; kept = photographs, one label)
+Black rot       808        99         24     96
+esca            888       888        181    707
+healthy        1109      1093          1   1091
+leaf blight     672       331        366    151
+all            3477      2409        572   2045
+
+same photograph (identical bytes, or <= 4 bits): 2227 photographs; 182 under two labels, dropped (572 files):
+   178  ESCA + Leaf Blight
+     2  Black Rot + ESCA
+     1  Black Rot + Leaf Blight
+     1  ESCA + Healthy
+
+split groups (<= 10 bits, or consecutive and <= 16): 1829 groups of kept photographs; largest [4, 4, 3, 3, 3, 3, 3, 3]; 10 span two classes
+  consecutive pairs 11-16 bits apart, joined by the burst rule: {'Black rot': 13, 'esca': 3, 'healthy': 140, 'leaf blight': 5}
+
+class         groups   train   val  test
+Black Rot         87      63    17    16
+ESCA             698     489   108   110
+Healthy          907     757   166   168
+Leaf Blight      148     103    23    25
+TOTAL                   1412   314   319  (2045 photographs)
+checked: no look-alike pair and no burst pair of kept photographs crosses a split
+```
+
+- 1,068 files are byte copies of other files. Black rot has 808 files but 99 distinct ones.
+- 182 photographs sit in two class folders, 178 of them in ESCA and Leaf Blight. All 572 of their
+  files are dropped and listed in `data/gvlid_split/dropped.csv`.
+- `metadata.json` disagrees with the folders on 1,344 images and is not used. `docs/checksums.txt`
+  holds placeholder hashes (`5d41402a...` is the MD5 of "hello").
+- Split groups: photographs at most 10 bits apart, or consecutive file numbers at most 16 bits
+  apart. The 16-bit rule comes from a scratch measurement: 16.3% of consecutive healthy pairs fall
+  within 16 bits, against 0.5% of random pairs.
+- Source fingerprint `9865497c...`; `split.csv` sha256 `13468f329284...f460bb`. The split is frozen
+  from here on.
+- Framing (an observation, not a measurement): 
+    Healthy: 114 of 150 canopy.
+    Black Rot: 10 of 63 canopy.
+    Esca: 59 of 78 canopy.
+    Leaf Blight: 36 of 103 canopy.
+
+#### The deployed model on GVLiD's test split
+
+The evaluation root `data/ood_gvlid` uses PlantVillage's val/, so S_logit = 8.127818e-04, the
+deployed `QP_LOGIT_SCALE`. Its test/ is GVLiD's. Report:
+`software/runs/mobilenetv2_grape_leafsplit_gvlid_test.json`.
+
+```
+319 test images, 289 groups   accuracy          95% CI per image   95% CI per group   macro-F1
+float                         22.88% (73/319)   [18.61, 27.80]     [18.42, 28.06]     0.2226
+int8, the integer pipeline    21.94% (70/319)   [17.75, 26.80]     [17.56, 27.07]     0.2141
+
+int8 confusion (rows true; columns Black Rot, ESCA, Healthy, Leaf Blight)
+Black Rot     9   2   1   4
+ESCA         40  40   0  30
+Healthy      46  17   2 103
+Leaf Blight   3   3   0  19
+```
+
+- Below a uniform guess (25%) and far below always answering Healthy (52.7%, 168/319); both derived.
+- Healthy fails worst: 2 of 168 are called Healthy, and 103 are called Leaf Blight.
+- int8 and float disagree on 31 of 319 photos, against 1 of 617 on PlantVillage. The cause isn't
+  checked.
+- The largest accumulator value seen is 8,631,016, inside the provable bound of 8,971,923.
+- GVLiD's test split has now been scored once. Nothing is chosen on it from here on.

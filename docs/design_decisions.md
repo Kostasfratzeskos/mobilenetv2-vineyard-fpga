@@ -2103,3 +2103,15 @@ argmax over the 4 int16 logits is the predicted class.
     generates those scalars (`hardware/tb/model_scalars.svh`).
   - The SD-card known answers are restaged, and `vinecam` is rebuilt for the new logit scale. The
     board re-run is the one step left.
+
+### DD-037 — Scope: GVLiD joins PlantVillage for training, with its own test number
+- Status: Proposed. Scope decisions stay Proposed until the supervisor agrees.
+- Date: 2026-11-30
+- Context: DD-036's revisit condition ("field photographs arrive") has been met. Give the audit numbers and the 21.94% baseline.
+- Decision: - Train on PlantVillage's leaf split plus GVLiD's train split, and choose the epoch on both val splits.
+            - Report the GVLiD and PlantVillage test numbers separately, never pooled.
+            - The new model replaces 1b536a3033c8 on every platform before the Pi and Nano runs.
+            - Golden-set rule: for each class, the first GVLiD test photograph in ImageFolder order that the integer pipeline gets right.
+- Rationale: The baseline (21.94%), and that GVLiD alone is thin (96 Black Rot photographs).
+- Alternatives considered: A (GVLiD only) and C (test only), each with the reason it was rejected.
+- Revisit if: the supervisor prefers A or C, or a relabelled version of GVLiD appears.

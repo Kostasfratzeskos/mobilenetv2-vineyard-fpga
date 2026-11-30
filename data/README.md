@@ -3,8 +3,6 @@
 Datasets live here but are **gitignored** (see `.gitignore`).
 
 - The **PlantVillage grape subset**: Black Rot, ESCA, Healthy, Leaf Blight.
-- **The dataset is final for this thesis** (DD-036): no field photographs. Real vine photos stay
-  the natural next step — as a test set of their own, not pooled with this one (DD-034).
 
 Do not commit large image sets. Keep them local, or use Git LFS / external storage and note the source here.
 
@@ -21,3 +19,7 @@ Do not commit large image sets. Keep them local, or use Git LFS / external stora
 `software/train/resplit_dataset.py`, which also says how to fetch the maps (they are
 not committed: the upstream repository declares no licence). Why each earlier split
 was wrong, and how the healthy class - which has no leaf map - is cut: DD-034.
+
+| `gvlid_raw/` | the downloaded set as it was from the GVLiD dataset| source only |
+| `gvlid_split/` | the cleaned split by look-alike group, with split.csv| 
+| `ood_gvlid/` | the evaluation root for the baseline only; never train on it.|
