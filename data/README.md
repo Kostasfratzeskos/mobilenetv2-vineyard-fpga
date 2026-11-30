@@ -40,7 +40,8 @@ for s in train val; do
   cp -r data/gvlid_split/$s/.     data/grape_pv_gvlid/$s/
 done
 cp -r data/gvlid_split/test data/grape_pv_gvlid/test
-{ cat data/grape_leafsplit/split.csv; tail -n +2 data/gvlid_split/split.csv; } > data/grape_pv_gvlid/split.csv
+cat data/grape_leafsplit/split.csv > data/grape_pv_gvlid/split.csv
+tail -n +2 data/gvlid_split/split.csv >> data/grape_pv_gvlid/split.csv
 mkdir -p data/grape_pv_gvlid_pvtest
 cp -r data/grape_pv_gvlid/val     data/grape_pv_gvlid_pvtest/val
 cp -r data/grape_leafsplit/test   data/grape_pv_gvlid_pvtest/test
@@ -48,3 +49,7 @@ cp data/grape_pv_gvlid/split.csv  data/grape_pv_gvlid_pvtest/
 ```
 
 Both share one val/, so `evaluate.py` and `export.py` calibrate the same logit scale from either.
+Both `split.csv` files must have sha256 `ea9de0bb32dd5f36227994a6334736e025ae330ecaf5046e0cc33c7ce634d037`
+(6,108 lines). Merge with the two plain redirects above, not with a `{ ...; } > file` group: in VS
+Code's terminal the group also writes the terminal's shell-integration markers into the file
+(2026-11-30, 170 bytes at the start of the header).

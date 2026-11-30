@@ -29,6 +29,9 @@ data/*
 #  ...and the checkpoint the held-out test accuracy was measured on (DD-034):
 #  trained on the leaf-level split, so its numbers name a file anyone can get.
 !software/runs/mobilenetv2_grape_leafsplit.pth
+#  ...and the checkpoint trained on PlantVillage + GVLiD (DD-037), committed before
+#  its test splits are scored, so the scores name a file fixed in advance.
+!software/runs/mobilenetv2_grape_pv_gvlid.pth
 # Large exported weight blobs — track with Git LFS if you must version them:
 # software/export/*.bin
 
