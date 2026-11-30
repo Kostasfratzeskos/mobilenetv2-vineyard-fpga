@@ -2756,11 +2756,15 @@ checked: no look-alike pair and no burst pair of kept photographs crosses a spli
   within 16 bits, against 0.5% of random pairs.
 - Source fingerprint `9865497c...`; `split.csv` sha256 `13468f329284...f460bb`. The split is frozen
   from here on.
-- Framing (an observation, not a measurement): 
-    Healthy: 114 of 150 canopy.
-    Black Rot: 10 of 63 canopy.
-    Esca: 59 of 78 canopy.
-    Leaf Blight: 36 of 103 canopy.
+- Framing (an observation, not a measurement), counted by eye in `data/gvlid_split/train/`:
+  - Healthy: 114 of 150 canopy.
+  - Black Rot: 10 of 63 canopy.
+  - Esca: 59 of 78 canopy.
+  - Leaf Blight: 36 of 103 canopy.
+
+  Derived: canopy views are 76% of Healthy, 76% of ESCA, 16% of Black Rot and 35% of Leaf Blight.
+  Framing can't separate Healthy from ESCA, but a single leaf in close-up points to Black Rot or
+  Leaf Blight. This is a limitation for the thesis.
 
 #### The deployed model on GVLiD's test split
 

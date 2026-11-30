@@ -1832,6 +1832,8 @@ argmax over the 4 int16 logits is the predicted class.
 - Revisit if: field photographs arrive — they are the real test of deployment, and they get their own
   number rather than being pooled; a leaf map for the healthy class turns up; or the export is
   regenerated from the new checkpoint, which closes the consequence above.
+- 2026-11-30: field photographs have arrived (GVLiD). They join training and get their own test
+  number; see DD-037.
 
 ### DD-035 — The live camera on the board: Linux, a fifth platform hook, and a Pillow-exact resize
 - Status: Accepted — built and tested on the PC; **run on the board on 2026-10-22**: the known
@@ -2091,6 +2093,8 @@ argmax over the 4 int16 logits is the predicted class.
 
 - Revisit if: field photographs arrive (DD-034); a Jetson with int8 tensor cores (an Orin) becomes
   available, which would give the GPU an int8 row; or the schedule forces a platform out.
+- 2026-11-30: amended by DD-037. Field photographs (GVLiD) join training, so "the dataset is final"
+  no longer holds, and the one model on every platform will be the one trained on both datasets.
 
 - **Redeploy, 2026-10-22/23** (`docs/lab_notebook.md`, 2026-10-23). `software/export/` is now built
   from `1b536a3033c8`. Its logit scale equals the test report's, so the deployed integer pipeline is
@@ -2105,13 +2109,39 @@ argmax over the 4 int16 logits is the predicted class.
     board re-run is the one step left.
 
 ### DD-037 — Scope: GVLiD joins PlantVillage for training, with its own test number
-- Status: Proposed. Scope decisions stay Proposed until the supervisor agrees.
+- Status: Accepted — the author's decision, 2026-11-30. It was not discussed with the supervisor,
+  who agreed DD-036.
 - Date: 2026-11-30
-- Context: DD-036's revisit condition ("field photographs arrive") has been met. Give the audit numbers and the 21.94% baseline.
-- Decision: - Train on PlantVillage's leaf split plus GVLiD's train split, and choose the epoch on both val splits.
-            - Report the GVLiD and PlantVillage test numbers separately, never pooled.
-            - The new model replaces 1b536a3033c8 on every platform before the Pi and Nano runs.
-            - Golden-set rule: for each class, the first GVLiD test photograph in ImageFolder order that the integer pipeline gets right.
-- Rationale: The baseline (21.94%), and that GVLiD alone is thin (96 Black Rot photographs).
-- Alternatives considered: A (GVLiD only) and C (test only), each with the reason it was rejected.
+- Context: DD-036's revisit condition ("field photographs arrive") is met by GVLiD (Mendeley Data
+  wkymf8bhcg v5, CC BY 4.0), field photographs of the same four classes. Cleaning keeps 2,045 of
+  its 3,477 files: 1,068 are byte copies, and 182 photographs sit in two class folders
+  (`docs/lab_notebook.md`, 2026-11-30). The deployed model `1b536a3033c8` scores 21.94% int8
+  (70/319) on GVLiD's test split, below a uniform guess, and calls 2 of 168 healthy field
+  photographs Healthy (`software/runs/mobilenetv2_grape_leafsplit_gvlid_test.json`).
+
+- Decision:
+  - Train on PlantVillage's leaf split plus GVLiD's train split (`data/grape_pv_gvlid`, built as
+    `data/README.md` says), with DD-034's recipe unchanged. The epoch is chosen on the combined
+    val/: PlantVillage's 603 photographs and GVLiD's 314.
+  - Report the GVLiD and PlantVillage test numbers separately, never pooled (DD-034).
+  - The new model replaces `1b536a3033c8` on every platform before the Pi and Nano runs (DD-036's
+    one model).
+  - Golden-set rule: for each class, the first GVLiD test photograph in ImageFolder order that the
+    integer pipeline gets right.
+  - How the GVLiD test score is read, fixed before training: by per-class recall and macro-F1, and
+    against always answering Healthy (52.7%, 168/319), not by overall accuracy alone. In the
+    combined training set Black Rot is 93% lab photographs (828 of 891) and Healthy is 72% field
+    photographs (757 of 1,048), so the model can partly learn the background instead of the
+    disease (derived from the folder counts). Black Rot has 16 test photographs and Leaf Blight 25,
+    so their recalls get wide intervals.
+
+- Rationale: the deployed model fails on field photographs (21.94%), and GVLiD alone is too thin to
+  train on: 96 Black Rot photographs in all.
+
+- Alternatives considered:
+  - **A, GVLiD alone.** It has 63 Black Rot training and 16 test photographs, against
+    PlantVillage's 828 training photographs: too few to train that class or to measure it.
+  - **C, GVLiD as a test set only.** The deployed model would stay at 21.94% on field photographs,
+    which is what the camera sees.
+
 - Revisit if: the supervisor prefers A or C, or a relabelled version of GVLiD appears.
