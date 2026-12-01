@@ -2941,3 +2941,155 @@ Both test splits have now been scored once with this checkpoint. These numbers a
   The golden sets follow DD-037's rule. The gates: the export's bound and cross-check, shifts below
   64, `program.hex` unchanged, and the input scale.
 - Then the board (Steps 13-15), and the thesis numbers and text (Steps 16-18).
+
+### 2026-12-01 - The redeploy: the PlantVillage + GVLiD model on the FPGA, in simulation
+
+DD-037's redeploy, started on 2026-11-30 and finished today. `software/export/` is rebuilt from
+`mobilenetv2_grape_pv_gvlid.pth` (`147d289792f2`) with that model's own int8 scales. That is the
+checkpoint the previous entry scored. It replaces `1b536a3033c8` (DD-036) everywhere in the
+repository. The board hasn't run it yet.
+
+#### What the exporter said
+
+```
+checkpoint sha256: 147d289792f29a10b6c60618726af226f6753bd9c3c83396e85b6c31eddc2a35
+logit |max| = 21.081  ->  S_logit = 7.720311e-04 (int16)
+plan: 74 ops (53 conv/linear) -- json has 53 layers
+
+accumulator bound (provable, any input):
+  worst |acc+bias| = 6,161,553  in classifier.1  -> needs 24 signed bits
+  RTL ACC_W = 26  -> range +/-33,554,432  (5.4x margin)
+
+crosscheck on 32 val images (integer vs float vs fake-quant)...
+  agree with FLOAT     model: 32/32
+  agree with FAKE-QUANT model: 32/32
+  max |accumulator| seen: 687967 -> needs 21 signed bits (record for RTL sizing)
+```
+
+- **The logit scale is the test reports'.** Both reports carry 7.720311e-04, so the integers the
+  FPGA produces are the ones whose 99.37% (GVLiD) and 99.84% (PlantVillage) were measured.
+- **The bound moved and shrank.** It was 8,971,923 in `features.9.conv.0.0` (25 bits, 3.7×). It
+  is now 6,161,553 in `classifier.1` (24 bits, 5.4×).
+- **The export is reproducible.** The export run on 2026-11-30 was byte-identical, in all 213 files
+  `export.py` writes, to a re-run of the same command into a scratch folder.
+
+#### The golden sets
+
+DD-037's rule, written before training: for each class, the first GVLiD test photograph in
+`ImageFolder` order that the integer pipeline classifies correctly, by the scored report. The
+second clause skipped nothing: the report's two int8 errors (`gvlid_blackrot_0101`,
+`gvlid_blight_0005`) come later in file order.
+
+| set | class | logits | argmax |
+|:--|:--|:--|:--|
+| `gvlid_healthy_0002` | Healthy | -4780 -5173 19928 -9334 | 2 |
+| `gvlid_blackrot_0065` | Black Rot | 13022 -8193 -5804 1553 | 0 |
+| `gvlid_esca_0007` | ESCA | 701 8945 -6194 -3614 | 1 |
+| `gvlid_blight_0003` | Leaf Blight | 2699 -5676 -810 4153 | 3 |
+
+- The logits are the RTL's, and equal the exporter's and the C model's.
+- `gvlid_healthy_0002` is the new default. It is renamed in:
+  - the 14 testbenches that read the default set;
+  - `gen_program.py` and `make_sdcard.py`;
+  - `firmware/test/test_preproc.c`, the firmware `Makefile` and both firmware READMEs;
+  - `.gitignore` (the tracked set and the commands in its comments), `.claude/CLAUDE.md` and
+    `.claude/rules/software.md`.
+- `healthy_9111` is still tracked in git and still holds the previous model's vectors. Whether to
+  remove it is open.
+- `gvlid_blight_0003` is a low-confidence answer. `vinecam`'s softmax over `logit × QP_LOGIT_SCALE`
+  gives 74.2% Leaf Blight and 24.2% Black Rot (derived, computed as `ui.c` does). The four logits
+  are still the exact check.
+
+#### What did not change
+
+- **The RTL.** Nothing under `hardware/rtl/` was touched.
+- **The program.** `program.hex`, `program.txt` and `program.bin` are byte-identical.
+- **The input scale.** It stays 0.020787402987480164. `quant_params.h` changes only its checkpoint
+  hash and `QP_LOGIT_SCALE`, from 8.127818e-04 to 7.720311e-04.
+- **The shifts.** The largest is 48 (it was 50), and `gen_program.py`'s `0 < shift < 64` assert
+  holds.
+- **The cycle counts.**
+  - The three full-network testbenches measure 952,062 busy cycles.
+  - `accel_dma_tb` and `accel_axi_tb` measure 1,151,347 cycles from start to done, 199,285 of them
+    the weight load (17.3%).
+
+#### Verification
+
+```
+================== SUMMARY ==================
+passed : 34
+FAILED : 1
+   [ERR] accel_dma
+```
+
+All 35 testbenches pass:
+- **`accel_dma_tb` on its re-run.** In the full run it built its snapshot, then stopped on
+  `Could not remove the obj directory: ... being used by another process`. It passed unchanged on
+  the re-run:
+  `ALL PASS  (6895780 elements bit-exact vs the software model, 64 ops, one whole inference, weights over AXI4)`.
+- **The three full-network testbenches** are bit-exact over 6,895,780 elements on
+  `gvlid_healthy_0002`.
+- **`accel_tb` on the other three sets** is bit-exact too, with `program_ops.svh` regenerated per
+  set and then the default put back.
+  - The Leaf Blight run was stopped by a shutdown on 2026-11-30 and run again today:
+    `[ok ] logits  2699 -5676 -810 4153  bit-exact`.
+
+The other checks:
+- The C model matches 66/66 layers on each of the four sets, and its unit tests pass.
+- `gen_preproc_vectors.py` is bit-exact on every set. `test_preproc` reads `gvlid_healthy_0002`:
+  17 checks, 0 failed.
+- None of the old model's scalars, logits or sha is typed into a testbench, the RTL, the firmware,
+  the scripts or the C model (grep).
+
+Two failures, neither the design's:
+1. **`make -C firmware test` failed to link** (`undefined reference to accel_strerror`).
+   - Strawberry Perl's 64-bit gcc 13.2 now comes before `C:\MinGW\bin` in PATH.
+   - The incremental build therefore linked a fresh x86-64 `preproc.o` (rebuilt because
+     `quant_params.h` changed) with the i386 `accel_drv.o` of 2026-10-22.
+   - Rebuilt everything with the project's MinGW 6.3 (`PATH="/c/MinGW/bin:$PATH" make -B -C
+     firmware test`): all firmware tests pass.
+   - The Linux-side host tests passed with either compiler.
+2. **`sed -i` rewrote the 14 renamed testbenches with LF line endings.** They are restored to CRLF,
+   and the diff is the 29 path lines.
+
+#### Staged for the board, not run
+
+- `build/sdcard*/` is restaged with the four sets:
+  - each `EXPECTED.txt` names `147d289792f2` and the logits above;
+  - each `image_rgb.bin` is 196,608 bytes and each `image_q8.bin` 150,528.
+- `vinecam` is rebuilt with the new `QP_LOGIT_SCALE`. It is 842,688 bytes, as before.
+- The lab guide (artifact, version 11) has the new known answers, worked out the way the board code
+  computes them:
+  - XSCT `RESULT_LO` `0xEBCBED54` and `RESULT_HI` `0xDB8A4DD8`;
+  - the UART frame checksum `0x010827eb`;
+  - the softmax example.
+
+  The checksum method reproduces the old guide's `0x018965a1` from `healthy_9111`'s vector.
+
+#### The thesis numbers
+
+`scripts/thesis_numbers.py` now reads four test reports:
+- **`\thAcc*`:** the deployed model on PlantVillage's test split. Same meaning as before, so the
+  text that quotes it stays true.
+- **`\thAccGv*`:** the deployed model on GVLiD's test split.
+- **`\thAccPrev*` and `\thAccGvBase*`:** the previous model on each.
+
+The groups are "Leaf" or "Group" in the macro names, and each report adds the always-majority score.
+
+- `numbers.tex` has 545 macros, up from 282. All the old names survive, and no WARNING line
+  appears: `\thCkptSha` and `\thAccCkptSha` are both `147d289792f2`.
+- The accumulator macros replay the new export: 6,161,553, 24 bits, `classifier.1`, 5.4×.
+- The verification block of `manual_numbers.tex` is re-dated. Its values didn't change.
+- The thesis builds: 85 pages, no errors, no undefined references.
+- The prose that describes the dataset ("trained on PlantVillage") is not updated yet.
+
+Not done: **the board re-run.** The board results of 2026-10-07 and 2026-10-22 are the model's from
+before both redeploys (`268f85f714d3`). They stay labelled that way, and as `TODO(BOARD)` in the
+thesis.
+
+#### Next
+
+- Commit the redeploy as one change.
+- The board: the C4 known answers, `--repeat 100`, and the live camera with its console saved.
+- The thesis text on the dataset (guide Step 17).
+- Then the ONNX file, the Pi and the Nano, with `147d289792f2`.

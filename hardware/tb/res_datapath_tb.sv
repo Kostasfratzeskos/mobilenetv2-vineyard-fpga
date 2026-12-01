@@ -292,9 +292,9 @@ module res_datapath_tb;
     integer p, y, x, m, c, bad;
     logic signed [7:0] got, expd;
     initial begin
-        $readmemh("../../software/golden/healthy_9111/009_features_3_conv_2.hex", tgt_mem);
-        $readmemh("../../software/golden/healthy_9111/006_features_2_conv_2.hex", sav_mem);
-        $readmemh("../../software/golden/healthy_9111/010_features_3_add.hex",    gold_mem);
+        $readmemh("../../software/golden/gvlid_healthy_0002/009_features_3_conv_2.hex", tgt_mem);
+        $readmemh("../../software/golden/gvlid_healthy_0002/006_features_2_conv_2.hex", sav_mem);
+        $readmemh("../../software/golden/gvlid_healthy_0002/010_features_3_add.hex",    gold_mem);
 
         start = 0; load_mode = 0; tb_rd = 0; mon_on = 0;
         pl_en = 0; pl_bank = 0; pl_addr = 0; pl_bias = 0; pl_m0 = 0; pl_shift = 0;

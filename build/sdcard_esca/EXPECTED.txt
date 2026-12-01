@@ -1,11 +1,11 @@
 EXPECTED RESULT - what the board must print
 ============================================================
 
-golden set   : esca_1744
-source image : 019afd88-6645-44c4-a5d2-bd583b877a50___FAM_B.Msls 1744.JPG
-checkpoint   : 1b536a3033c85a3abcc624a6374bc9519d804d1d94e0cff4adc093f5df96693d
+golden set   : gvlid_esca_0007
+source image : gvlid_esca_0007.png
+checkpoint   : 147d289792f29a10b6c60618726af226f6753bd9c3c83396e85b6c31eddc2a35
 
-logits       :   -6868   16581   -7421   -2876
+logits       :     701    8945   -6194   -3614
 argmax       : 1 = ESCA
 manifest says: ESCA
 

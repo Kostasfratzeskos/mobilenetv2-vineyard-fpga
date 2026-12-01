@@ -34,7 +34,7 @@ python train/evaluate.py --data ../data/grape_pv_gvlid --split test --ckpt runs/
 python train/evaluate.py --data ../data/grape_pv_gvlid_pvtest --split test --ckpt runs/mobilenetv2_grape_pv_gvlid.pth --scales runs/quant_scales_grape_pv_gvlid.json --report runs/mobilenetv2_grape_pv_gvlid_pvtest.json
 ```
 
-The leaf-split model (`1b536a3033c8`, DD-034), deployed until the redeploy to the model above:
+The leaf-split model (`1b536a3033c8`, DD-034), deployed until 2026-12-01:
 
 ```
 python train/resplit_dataset.py --src ../data/grape --leaf-maps ../data/plantvillage_leaf_maps --dst ../data/grape_leafsplit
@@ -46,8 +46,10 @@ python train/evaluate.py --data ../data/grape_leafsplit --split test --ckpt runs
 `evaluate.py` scores the float model and the integer pipeline (the arithmetic the
 accelerator reproduces bit for bit), with per-class precision / recall / F1, the
 confusion matrix, and 95% intervals per image and per leaf. `scripts/thesis_numbers.py`
-turns its report into the `\thAcc*` macros. Until the redeploy, it reads the leaf-split
-model's report.
+turns the reports into macros:
+- `\thAcc*` for the deployed model on PlantVillage's test split;
+- `\thAccGv*` for the deployed model on GVLiD's test split;
+- `\thAccPrev*` and `\thAccGvBase*` for the previous model's two.
 
 The quantization arithmetic (`train/quantize.py`) must stay identical to the
 hardware; `cmodel/` exists to prove it does. See `cmodel/README.md`.

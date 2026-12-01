@@ -2153,3 +2153,14 @@ argmax over the 4 int16 logits is the predicted class.
   - **PlantVillage test, int8:** 99.84% (616/617). DD-034's model scored 99.68%.
   - The accumulator bound is 6,161,553 (24 bits) and fits `ACC_W = 26`.
   - Not deployed yet; the redeploy is next.
+
+- **Redeploy, 2026-11-30/12-01** (`docs/lab_notebook.md`, 2026-12-01). `software/export/` is now
+  built from `147d289792f2`. Its logit scale equals both test reports', so the deployed integer
+  pipeline is exactly the one whose accuracy was measured.
+  - The golden sets follow the rule above: `gvlid_healthy_0002` (the testbenches' default),
+    `gvlid_blackrot_0065`, `gvlid_esca_0007` and `gvlid_blight_0003`.
+  - No RTL change. The program words, the input scale and the cycle counts are identical. The
+    largest shift is 48.
+  - All 35 testbenches pass, and `accel_tb` is bit-exact on all four sets.
+  - The SD-card known answers are restaged, and `vinecam` is rebuilt for the new logit scale. The
+    board re-run is the one step left.

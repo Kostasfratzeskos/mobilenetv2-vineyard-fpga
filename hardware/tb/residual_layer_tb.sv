@@ -42,9 +42,9 @@ module residual_layer_tb;
     integer i, total = 0, fails = 0;
     logic [7:0] expd;
     initial begin
-        $readmemh("../../software/golden/healthy_9111/006_features_2_conv_2.hex", saved_mem);
-        $readmemh("../../software/golden/healthy_9111/009_features_3_conv_2.hex", target_mem);
-        $readmemh("../../software/golden/healthy_9111/010_features_3_add.hex",    gold_mem);
+        $readmemh("../../software/golden/gvlid_healthy_0002/006_features_2_conv_2.hex", saved_mem);
+        $readmemh("../../software/golden/gvlid_healthy_0002/009_features_3_conv_2.hex", target_mem);
+        $readmemh("../../software/golden/gvlid_healthy_0002/010_features_3_add.hex",    gold_mem);
 
         m0 = M0; shift = SHIFT;
         $display("integration: features.3.add residual (N=%0d)", N);

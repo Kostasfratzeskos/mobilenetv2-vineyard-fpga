@@ -82,7 +82,7 @@ is committed, offer a review by the `thesis-fact-checker` agent.
   files by hand. A Python script that rewrites a text file opens it with `newline=''`. Files that a
   Linux host reads need `eol=lf` in `.gitattributes` (`firmware/linux/petalinux/**` already has it).
 - Untracked on purpose, and slow or impossible to rebuild: `data/` (the datasets) and every golden
-  set except `healthy_9111` and `image_1`. Don't delete them without asking.
+  set except `gvlid_healthy_0002` and `image_1`. Don't delete them without asking.
 
 ## This machine (Windows 11)
 - Vivado and Vitis 2022.2 are under `C:/Xilinx`, and `run_sim.sh` finds xsim by itself. Python 3.13

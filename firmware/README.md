@@ -259,7 +259,7 @@ python scripts/gen_preproc_vectors.py
 
 writes `000_rgb256.bin` (the decoded source image) into each golden set that has
 its source JPEG, and re-derives that set's `000_input.hex` in Python to confirm
-the match. `test_preproc` reads the vector for `healthy_9111`, which is the
+the match. `test_preproc` reads the vector for `gvlid_healthy_0002`, which is the
 tracked set. If it is missing the test **fails** and says so rather than skipping
 — a silently skipped front-end check is how the bit-exactness claim quietly stops
 covering the input.

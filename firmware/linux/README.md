@@ -119,10 +119,10 @@ needed in step 4.
 
 ```
 python scripts/gen_program.py --emit
-python scripts/make_sdcard.py                                        # healthy_9111
-python scripts/make_sdcard.py --set esca_1744     --out build/sdcard_esca
-python scripts/make_sdcard.py --set blackrot_0346 --out build/sdcard_blackrot
-python scripts/make_sdcard.py --set blight_4740   --out build/sdcard_blight
+python scripts/make_sdcard.py                                              # gvlid_healthy_0002
+python scripts/make_sdcard.py --set gvlid_esca_0007     --out build/sdcard_esca
+python scripts/make_sdcard.py --set gvlid_blackrot_0065 --out build/sdcard_blackrot
+python scripts/make_sdcard.py --set gvlid_blight_0003   --out build/sdcard_blight
 ```
 
 Each `build/sdcard*/` then holds the five blobs, `image_q8.bin`, `image_rgb.bin` and

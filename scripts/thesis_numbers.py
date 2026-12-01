@@ -3,8 +3,8 @@
 
 Every number the manuscript quotes about the network or about an implementation
 run is defined here as a LaTeX macro, recomputed from `software/export/manifest.json`,
-from the Vivado reports under `build/`, and from the test-set report that
-`evaluate.py --report` writes (DD-034). Nothing is typed into the text.
+from the Vivado reports under `build/`, and from the test-set reports that
+`evaluate.py --report` writes (DD-034, DD-037). Nothing is typed into the text.
 
 The reason is DD-019 in prose form: a number that was measured once and then
 copied by hand is true only until the thing it measured changes. `analyze_workload.py`
@@ -36,8 +36,28 @@ from analyze_workload import load_ops  # noqa: E402  - one source of truth for t
 
 OUT = os.path.join(ROOT, "thesis", "generated", "numbers.tex")
 MANIFEST = os.path.join(ROOT, "software", "export", "manifest.json")
-# evaluate.py --split test --report: the held-out test set, scored once (DD-034)
-ACCURACY = os.path.join(ROOT, "software", "runs", "mobilenetv2_grape_leafsplit_test.json")
+# evaluate.py --split test --report: each held-out test split, scored once (DD-034).
+# Since DD-037 the deployed model is scored on two test splits, reported separately
+# and never pooled; the previous model's two reports stay, as what the change is
+# measured against. Each entry: the report, its macro prefix, what it is, the name
+# its groups take in the macro names, what one group is, and whether it must be the
+# deployed model. \thAcc* keeps its meaning - the deployed model on PlantVillage's
+# test split - so the text that quotes it stays true.
+RUNS_DIR = os.path.join(ROOT, "software", "runs")
+ACCURACY = [
+    ("mobilenetv2_grape_pv_gvlid_pvtest.json", "Acc",
+     "the deployed model on PlantVillage's test split",
+     "Leaf", "independent leaves (healthy: runs of 4 frames, an approximation)", True),
+    ("mobilenetv2_grape_pv_gvlid_test.json", "AccGv",
+     "the deployed model on GVLiD's test split",
+     "Group", "look-alike groups (prepare_gvlid.py), not plants", True),
+    ("mobilenetv2_grape_leafsplit_test.json", "AccPrev",
+     "the previous model (DD-034) on PlantVillage's test split",
+     "Leaf", "independent leaves (healthy: runs of 4 frames, an approximation)", False),
+    ("mobilenetv2_grape_leafsplit_gvlid_test.json", "AccGvBase",
+     "the previous model on GVLiD's test split, before it was trained on any GVLiD photograph",
+     "Group", "look-alike groups (prepare_gvlid.py), not plants", False),
+]
 
 # Device totals for the XCZU7EV-ffvc1156-2-e, so utilisation percentages are
 # derived here rather than trusted from whichever report happened to be open.
@@ -265,19 +285,29 @@ def accumulator_macros(lines):
 
 
 def accuracy_macros(lines):
-    """Float and int8 accuracy on the held-out test split, from evaluate.py's report.
+    """Float and int8 accuracy on the held-out test splits, from evaluate.py's reports.
 
     The int8 figures are the integer pipeline's - the arithmetic the accelerator
     reproduces bit for bit - so they are the accelerator's accuracy, provided the
-    report's checkpoint is the one software/export/ was built from. When it is
-    not, that is said in the output, not left for a reader to discover.
+    report's checkpoint is the one software/export/ was built from. For the reports
+    that stand for the deployed model, a mismatch is said in the output, not left
+    for a reader to discover. The previous model's reports name their own checkpoint.
     """
-    rel = os.path.relpath(ACCURACY, ROOT).replace(os.sep, "/")
-    if not os.path.exists(ACCURACY):
-        lines.append("%% %s missing - accuracy macros not defined" % rel)
+    with open(MANIFEST, encoding="utf-8") as fh:
+        deployed = json.load(fh)["ckpt_sha256"]
+    for entry in ACCURACY:
+        report_macros(lines, deployed, *entry)
+
+
+def report_macros(lines, deployed, report, prefix, what, unit, unit_note, must_be_deployed):
+    """The \\th<prefix>* macros of one test report (see ACCURACY)."""
+    path = os.path.join(RUNS_DIR, report)
+    rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
+    if not os.path.exists(path):
+        lines.append("%% %s missing - \\th%s* not defined" % (rel, prefix))
         lines.append("")
         return
-    with open(ACCURACY, encoding="utf-8") as fh:
+    with open(path, encoding="utf-8") as fh:
         rep = json.load(fh)
     if rep["split"] != "test":
         sys.exit("%s scores the %r split - only the test split is a result" % (rel, rep["split"]))
@@ -288,49 +318,60 @@ def accuracy_macros(lines):
     def name(s):   # LaTeX macro names take letters only
         return re.sub(r"[^A-Za-z]", "", s)
 
-    lines.append("% --- accuracy on the held-out test split, from " + rel + " ---")
-    with open(MANIFEST, encoding="utf-8") as fh:
-        deployed = json.load(fh)["ckpt_sha256"]
-    if rep["ckpt_sha256"] != deployed:
-        note = ("WARNING: accuracy measured on checkpoint %s, but software/export/ is built "
+    units = {"Leaf": "Leaves", "Group": "Groups"}[unit]
+    lines.append("% --- " + what + ", from " + rel + " ---")
+    if must_be_deployed and rep["ckpt_sha256"] != deployed:
+        note = ("WARNING: %s measured on checkpoint %s, but software/export/ is built "
                 "from %s - these are not the deployed model's numbers"
-                % (rep["ckpt_sha256"][:12], deployed[:12]))
+                % (rel, rep["ckpt_sha256"][:12], deployed[:12]))
         lines.append("% " + note)
         print(note, file=sys.stderr)
-    emit(lines, "AccCkptSha", rep["ckpt_sha256"][:12], "the checkpoint these were measured on")
-    emit(lines, "AccTestImages", rep["images"])
-    emit(lines, "AccTestLeaves", rep["groups"],
-         "independent leaves (healthy: runs of 4 frames, an approximation)")
-    emit(lines, "AccBestEpoch", rep["ckpt_best_epoch"], "chosen on val/, never on test/")
-    emit(lines, "AccValSelect", pct(rep["ckpt_best_val_acc"]),
+    if not must_be_deployed:
+        lines.append("% the previous checkpoint's numbers, kept as the comparison - not the deployed model")
+    emit(lines, prefix + "CkptSha", rep["ckpt_sha256"][:12], "the checkpoint these were measured on")
+    emit(lines, prefix + "TestImages", rep["images"])
+    emit(lines, prefix + "Test" + units, rep["groups"], unit_note)
+    emit(lines, prefix + "BestEpoch", rep["ckpt_best_epoch"], "chosen on val/, never on test/")
+    emit(lines, prefix + "ValSelect", pct(rep["ckpt_best_val_acc"]),
          "val accuracy at that epoch - a selection score, not a result")
+    support = {c: r["support"] for c, r in rep["float"]["per_class"].items()}
+    top = max(support, key=support.get)
+    emit(lines, prefix + "MajorityClass", top, "the largest class of this test split")
+    emit(lines, prefix + "MajorityPct", pct(support[top] / rep["images"]),
+         "percent, the score of always answering %s - derived, %d/%d"
+         % (top, support[top], rep["images"]))
     for key, tag in (("float", "Float"), ("int8", "Int")):
+        if key not in rep:
+            lines.append("%% no %s results in %s - \\th%s%s* not defined" % (key, rel, prefix, tag))
+            continue
         m = rep[key]
-        emit(lines, "Acc" + tag, pct(m["accuracy"]),
+        emit(lines, prefix + tag, pct(m["accuracy"]),
              "percent, %d/%d correct" % (m["correct"], m["images"]))
-        emit(lines, "Acc%sErrors" % tag, m["images"] - m["correct"])
+        emit(lines, prefix + tag + "Errors", m["images"] - m["correct"])
         lo, hi = m["ci95_per_image"]
-        emit(lines, "Acc%sCiImageLo" % tag, pct(lo), "95% Wilson, photos as independent")
-        emit(lines, "Acc%sCiImageHi" % tag, pct(hi))
+        emit(lines, prefix + tag + "CiImageLo", pct(lo), "95% Wilson, photos as independent")
+        emit(lines, prefix + tag + "CiImageHi", pct(hi))
         lo, hi = m["ci95_per_leaf"]
-        emit(lines, "Acc%sCiLeafLo" % tag, pct(lo), "95% Wilson, one observation per leaf")
-        emit(lines, "Acc%sCiLeafHi" % tag, pct(hi))
-        emit(lines, "Acc%sMacroF" % tag, "{:.4f}".format(m["macro_f1"]), "macro-averaged F1")
+        emit(lines, prefix + tag + "Ci" + unit + "Lo", pct(lo),
+             "95% Wilson, one observation per group: " + unit_note)
+        emit(lines, prefix + tag + "Ci" + unit + "Hi", pct(hi))
+        emit(lines, prefix + tag + "MacroF", "{:.4f}".format(m["macro_f1"]), "macro-averaged F1")
         for cls, r in m["per_class"].items():
             for metric, short in (("precision", "Prec"), ("recall", "Rec"), ("f1", "F")):
-                emit(lines, "Acc%s%s%s" % (tag, short, name(cls)), "{:.4f}".format(r[metric]))
+                emit(lines, prefix + tag + short + name(cls), "{:.4f}".format(r[metric]))
         for t, row in zip(rep["classes"], m["confusion"]):
             for p, v in zip(rep["classes"], row):
-                emit(lines, "Acc%sConf%s%s" % (tag, name(t), name(p)), v,
+                emit(lines, prefix + tag + "Conf" + name(t) + name(p), v,
                      "true %s, predicted %s" % (t, p))
     for cls, r in rep["float"]["per_class"].items():
-        emit(lines, "AccTestImages" + name(cls), r["support"])
-        emit(lines, "AccTestLeaves" + name(cls), r["groups"])
-    emit(lines, "AccDrop", "{:.2f}".format(100.0 * (rep["float"]["accuracy"]
-                                                    - rep["int8"]["accuracy"])),
-         "points, float minus int8")
-    emit(lines, "AccDisagree", len(rep["int8_float_disagree"]),
-         "test images where int8 and float predict differently")
+        emit(lines, prefix + "TestImages" + name(cls), r["support"])
+        emit(lines, prefix + "Test" + units + name(cls), r["groups"])
+    if "int8" in rep:
+        emit(lines, prefix + "Drop", "{:.2f}".format(100.0 * (rep["float"]["accuracy"]
+                                                              - rep["int8"]["accuracy"])),
+             "points, float minus int8")
+        emit(lines, prefix + "Disagree", len(rep["int8_float_disagree"]),
+             "test images where int8 and float predict differently")
     lines.append("")
 
 

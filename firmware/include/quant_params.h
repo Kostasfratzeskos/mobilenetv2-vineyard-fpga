@@ -9,7 +9,7 @@
  *  scale is how a deployed input tensor ends up silently different
  *  from the one the golden vectors were made with.
  *
- *  checkpoint 1b536a3033c85a3abcc624a6374bc9519d804d1d94e0cff4adc093f5df96693d
+ *  checkpoint 147d289792f29a10b6c60618726af226f6753bd9c3c83396e85b6c31eddc2a35
  */
 #ifndef QUANT_PARAMS_H
 #define QUANT_PARAMS_H
@@ -37,6 +37,6 @@
 /*  What one step of the int16 logits is worth (DD-011). Not used by
  *  the arithmetic - the argmax needs no scale - only to show a
  *  softmax next to the class, which firmware/linux/src/ui.c does. */
-#define QP_LOGIT_SCALE   0.00081278177279339259
+#define QP_LOGIT_SCALE   0.00077203113857316668
 
 #endif /* QUANT_PARAMS_H */

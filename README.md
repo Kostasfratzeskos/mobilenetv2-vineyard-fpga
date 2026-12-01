@@ -14,11 +14,10 @@ network matches.
 Status: Foundation reached; Core reached on 2026-10-07 (the bare-metal app on the ZCU104,
 bit-exact against the known answer); Stretch reached on 2026-10-22 (a USB webcam classified live
 on the board under Linux, the known answers bit-exact for all four classes, 6.66 ms per image).
-Those board runs used the previous model. Since 2026-10-23 the repository holds the leaf-split
-model on every platform (DD-036): bit-exact in all 35 testbenches, not yet run on the board.
-On 2026-11-30 a model trained on PlantVillage plus GVLiD's field photographs (DD-037,
-`147d289792f2`) scored 99.37% int8 on GVLiD's test split, where the deployed model scores 21.94%.
-On PlantVillage's test split it scored 99.84%. It is not redeployed yet.
+Those board runs used an older model. Since 2026-12-01 the repository holds a model trained on
+PlantVillage plus GVLiD's field photographs everywhere (DD-037, `147d289792f2`). It is bit-exact
+in all 35 testbenches and not yet run on the board. It scores 99.37% int8 on GVLiD's test split,
+where the previous model scored 21.94%, and 99.84% on PlantVillage's.
 
 The evaluation also runs **the same model on two edge devices** — a Raspberry Pi 4 (CPU) and a
 Jetson Nano (GPU) — on the same test images, with the same measurements (DD-036). The data is two
