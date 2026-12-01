@@ -8,6 +8,8 @@ against, plus a bit-exact C reimplementation that bridges the Python model and t
   (int8 + fixed-point model), `export.py` (dump weights), `evaluate.py`
 - `cmodel/`     - bit-exact C reference model: same integer arithmetic as the
   hardware, used to cross-check the Python golden vectors before the RTL exists
+- `edge/`       - the same model on the edge devices (DD-036): the ONNX files, their
+  checks, the bundle a Raspberry Pi runs from, and the device-side runs. See `edge/README.md`
 - `export/`     - quantized weights (`.hex`) and per-layer scales for the RTL
 - `golden/`     - per-layer golden activation vectors
 - `predict.py`  - run inference on a single image
