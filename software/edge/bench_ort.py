@@ -18,8 +18,9 @@ Three phases, one report in reports/:
                least 500, DD-036) on one image, the default golden set's
                photograph. "infer" times session.run alone; "e2e" times
                preprocess + run + argmax from the decoded 256 x 256 image in
-               memory, which is where the FPGA's figure starts too. Decoding
-               the files is timed per split in phase 1.
+               memory. The FPGA's figure (vinecam --image) starts later, at a
+               finished int8 tensor, so the two are not the same measurement
+               (DD-038). Decoding the files is timed per split in phase 1.
   3. power     only with --power-seconds: the wall-plug meter, idle and under a
                steady inference loop; type each reading in when asked.
 

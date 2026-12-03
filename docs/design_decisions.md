@@ -2164,3 +2164,97 @@ argmax over the 4 int16 logits is the predicted class.
   - All 35 testbenches pass, and `accel_tb` is bit-exact on all four sets.
   - The SD-card known answers are restaged, and `vinecam` is rebuilt for the new logit scale. The
     board re-run is the one step left.
+
+### DD-038 — The Raspberry Pi 4 runs: ONNX Runtime's own int8, four threads, and what each latency starts from
+- Status: Accepted — the author's decision, 2026-12-03 (drafted 2026-12-02 after the runs).
+- Date: 2026-12-02
+- Context: DD-036 fixed the platforms and the measurements, but left four choices to the run.
+  They are taken in `software/edge/` (commit 66348ef), and the Pi ran with them on 2026-12-02
+  (`docs/lab_notebook.md`, 2026-12-02).
+  1. Which int8 model ONNX Runtime runs.
+  2. How many threads.
+  3. Where "end to end" starts. The code review of 2026-12-01 found that the edge scripts'
+     documentation gets this wrong. `software/edge/bench_ort.py` (docstring) and
+     `software/edge/README.md` say the Pi's end-to-end figure starts "where the FPGA's figure
+     starts too". It does not: `vinecam --image` preprocesses once outside the timer, then times
+     the image DMA and the accelerator run (`firmware/linux/src/vinecam.c`, lines 546-584).
+  4. There was no power meter on the day.
+
+- Decision:
+  - **ONNX Runtime's int8** is its own static quantiser, settings fixed before any int8 number was
+    seen:
+    - `quant_pre_process`, then `quantize_static`, QDQ format;
+    - per-channel QInt8 weights, QInt8 activations, `reduce_range` off;
+    - MinMax calibration on 320 training images, seed 42.
+
+    These are onnxruntime's documented defaults except per-channel weights, which DD-005 uses too.
+    Its accuracy is reported on its own line. If it is ever tuned, that happens on val/, never on
+    test/.
+  - **Threads:**
+    - the "best available stack" rows run ONNX Runtime with 4 intra-op threads (one per core), 1
+      inter-op thread, sequential execution, `ORT_ENABLE_ALL`;
+    - the C model is single-threaded reference code and runs on one core;
+    - ONNX Runtime on one thread is the like-for-like per-core row. It is optional and not run yet.
+  - **Latency definitions, per platform, never set side by side as if they meant the same:**
+
+    | figure | starts from | includes | excludes |
+    |:--|:--|:--|:--|
+    | Pi, ONNX Runtime "infer" | a ready float32 tensor | `session.run` | preprocessing, decoding |
+    | Pi, ONNX Runtime "e2e" | the decoded 256 × 256 RGB image in memory | preprocessing, `session.run`, argmax | file reading and decoding (timed apart) |
+    | Pi, C model "infer" | the ready int8 input | `run_inference`, with its buffer allocations | preprocessing and quantisation (timed apart, in Python) |
+    | FPGA, `vinecam --image` | a finished int8 tensor | the image DMA and the accelerator run | preprocessing (done once, untimed) |
+    | FPGA, camera mode | a YUV camera frame | `t_front` (YUV to RGB, window, preprocessing) reported apart from the accelerator time | |
+
+    The nearest pair is the Pi's "infer" and the FPGA's accelerator time. Neither includes
+    preprocessing, though they still differ: the FPGA's includes moving the image by DMA, and the
+    Pi's starts from float32 instead of int8. The sentence in `bench_ort.py` and
+    `software/edge/README.md` is to be corrected.
+  - **Power:**
+    - It is measured as DD-036 says: one wall-plug meter, the same for the ZCU104, the Pi and the
+      Nano, in a later session.
+    - The power runs write their own reports (`--out ..._power.json`), so the latency reports of
+      2026-12-02 stay as they are.
+    - Until then the Pi has no power figure, and no estimate stands in for one.
+
+- Rationale:
+  - The int8 settings had to be fixed before any number, or choosing them would be choosing on
+    the test split (DD-034).
+  - Four threads is what someone deploying on a Pi 4 would use. One thread is what makes the C
+    model comparable.
+  - The end-to-end boundaries differ between platforms because their pipelines differ. Naming
+    each boundary is honest; one shared word for different boundaries is not.
+  - The Pi 4 has no sensor that measures current, so software can only estimate its power. DD-036
+    already rejected published or estimated numbers as the basis of the comparison.
+
+- Alternatives considered:
+  - **ONNX Runtime's defaults unchanged (per-tensor weights).** Rejected: the project's own scheme
+    is per-channel (DD-005), and per-tensor would handicap ONNX Runtime's row for no reason.
+  - **End to end from the image file.** Rejected: decoding depends on the format. On the Pi a GVLiD
+    PNG took 5.57 ms and a PlantVillage JPEG 1.75 ms (median, measured), so the definition would
+    measure the dataset's file format. Decoding is reported separately instead.
+  - **A software estimate of the Pi's power.** Rejected for the reason above.
+  - **A USB-C inline power tester on the Pi.** It would measure at the Pi's cable, while the ZCU104
+    is not USB-powered, so the boards would be measured at different points. Possible only if the
+    supervisor prefers it, and then as its own decision.
+
+- Revisit if:
+  - a meter is available (the power session);
+  - the supervisor prefers another power method;
+  - the one-thread rows are run;
+  - the Nano runs, since TensorRT needs its own definitions;
+  - the onnxruntime version changes.
+
+- **The result, 2026-12-02** (`docs/lab_notebook.md`, 2026-12-02; reports
+  `software/runs/mobilenetv2_grape_pv_gvlid_rpi4_*.json`):
+  - **ONNX Runtime FP32, 4 threads:** 318/319 (GVLiD) and 616/617 (PlantVillage). Inference 43.99
+    ms median, end to end 47.89 ms.
+  - **ONNX Runtime int8, 4 threads:** 318/319 and 616/617. Inference 21.51 ms, end to end 25.25 ms.
+  - **C model, 1 thread:** bit-exact on the four golden sets (66/66 layers each) and on every test
+    image's logits, so 317/319 and 616/617. Inference 555.50 ms.
+  - Throughout: `throttled 0x0`, the `performance` governor at 1800 MHz. Power not measured.
+
+- 2026-12-03: the end-to-end sentence is corrected in `software/edge/bench_ort.py` (docstring
+  only) and `software/edge/README.md`.
+  - The runs' behaviour is unchanged.
+  - The bundle of 2026-12-02 still carries the old docstring, so a bundle built now would hash
+    differently.

@@ -3093,3 +3093,143 @@ thesis.
 - The board: the C4 known answers, `--repeat 100`, and the live camera with its console saved.
 - The thesis text on the dataset (guide Step 17).
 - Then the ONNX file, the Pi and the Nano, with `147d289792f2`.
+
+### 2026-12-02 - The Raspberry Pi 4 runs the deployed model: the C model bit-exact on all 936 test images, ONNX Runtime int8 at 21.51 ms
+
+DD-036's first edge device. The Raspberry Pi 4 ran `147d289792f2` three ways from one bundle:
+- ONNX Runtime FP32, four threads;
+- ONNX Runtime's own int8, four threads;
+- the bit-exact C model, one thread.
+
+Every number below is measured and comes from four reports in `software/runs/`, unless it is
+marked derived. Each report was copied unchanged; the copies in `software/runs/` hash the same as
+the files taken off the Pi. Power was not measured: there was no meter (DD-038).
+
+#### The PC side, 2026-12-01
+
+`software/edge/prepare_edge.py` (committed in 66348ef) built the ONNX files and the bundle, and
+wrote `mobilenetv2_grape_pv_gvlid_onnx_check.json`. Its fields:
+
+```
+generated 2026-12-01T16:44:52+02:00, commit 66348ef, ckpt 147d289792f2 (8 artifacts name it)
+gvlid_test: preprocess = torchvision 319/319, int8 input = export's 319/319, both reports reproduced,
+            ORT FP32 argmax = PyTorch 319/319, max |logit diff| 1.335e-05
+pv_test:    preprocess = torchvision 617/617, int8 input = export's 617/617, both reports reproduced,
+            ORT FP32 argmax = PyTorch 617/617, max |logit diff| 1.144e-05
+golden sets: 4, int8 input and int16 logits equal to the integer pipeline's
+onnx_fp32: opset 13, 8,889,148 bytes, sha256 5ec492d117f40f9b...
+onnx_int8: 2,605,081 bytes, sha256 6bbb59c0553c2203..., QDQ, per-channel QInt8/QInt8, MinMax,
+           320 training images, seed 42
+preflight_val (917 images, x86-64): ORT FP32 99.78%, ORT int8 99.78%, int8 = FP32 on 917
+bundle: 1,511 hashed files, manifest sha256 d9e8d2919080094e..., tar 172,337,730 bytes, sha256 929a00f92eb0ff4c...
+```
+
+The pre-flight is on val/, the selection data. The device's test-split runs are the result.
+
+#### The board and the conditions
+
+- **Board:** Raspberry Pi 4 Model B Rev 1.5 (`c03115`), 4 GB, `arm_freq` 1800 MHz.
+- **OS:** Raspberry Pi OS Lite 64-bit (trixie), image 2026-12-01, kernel `6.18.60+rpt-rpi-v8`, `aarch64`/`arm64`.
+- **Software:** Python 3.13.5, onnxruntime 1.32.0, numpy 2.2.3, Pillow 11.1.0 (the PC's versions,
+  pinned), gcc 14.2.0 (`-std=c11 -Wall -Wextra -O2`).
+- **Every run:**
+  - the `performance` governor before and after;
+  - the ARM clock at 1800 MHz;
+  - `throttled 0x0` before, after the latency phase and at the end;
+  - a load average of 0.00-0.11 at the start.
+- **Temperature:** from 31.6-33.1 °C to 58.4 °C (ONNX Runtime) and 42.3 °C (C model).
+- **Each report names** the checkpoint `147d289792f2`, the bundle commit `66348ef` and the bundle
+  manifest `d9e8d2919080094e...`. That manifest hash is the one in the PC's check report.
+
+#### Results
+
+| run | GVLiD test | PlantVillage test | inference, median / p95 | end to end, median / p95 |
+|:--|:--|:--|:--|:--|
+| ONNX Runtime FP32, 4 threads | 318/319 = 99.69% | 616/617 = 99.84% | 43.99 / 44.22 ms | 47.89 / 48.44 ms |
+| ONNX Runtime int8, 4 threads | 318/319 = 99.69% | 616/617 = 99.84% | 21.51 / 21.61 ms | 25.25 / 25.35 ms |
+| C model int8, 1 thread | 317/319 = 99.37% | 616/617 = 99.84% | 555.50 / 556.89 ms | not measured |
+
+- **Latency:**
+  - ONNX Runtime: 50 warm-up runs, then 1,000 timed runs per definition.
+  - C model: 5 warm-up runs, then 500 timed runs.
+  - All on one image, `gvlid_healthy_0002`'s photograph, at batch 1. Every raw time is in the
+    reports.
+- **The definitions** are in each report and in DD-038:
+  - "inference" is `session.run` on a ready tensor, or `run_inference` on the ready int8 input;
+  - "end to end" adds preprocessing and the argmax, starting from the decoded 256 × 256 image in
+    memory.
+- **ONNX Runtime FP32** answers like PyTorch on 319/319 and 617/617 images. Its largest logit
+  difference equals the PC's to four digits.
+- **ONNX Runtime's int8** answers like its FP32 on all 936 images (derived from the two reports'
+  predictions). Its logits differ from PyTorch's by up to 1.43 (GVLiD) and 4.38 (PlantVillage).
+- **ONNX Runtime vs the integer pipeline.** Both ONNX Runtime runs disagree with the project's
+  integer pipeline on one image, `gvlid_blackrot_0101`. ONNX Runtime gets it right; the integer
+  pipeline calls it Healthy. ONNX Runtime's int8 is a different quantisation (DD-036), so this is
+  expected.
+- **Speed-ups (derived from the medians):**
+  - int8 is 2.05× faster than FP32 for inference and 1.90× end to end;
+  - ONNX Runtime's int8 on four threads is 25.8× faster than the C model on one.
+- **Preprocessing** adds 3.89 ms (FP32) and 3.73 ms (int8) to the median (derived). File decoding
+  is timed apart, in the accuracy phase (int8 run): 5.57 ms per GVLiD PNG and 1.75 ms per
+  PlantVillage JPEG.
+
+The C model on the Pi, the "same arithmetic" row (`..._rpi4_cmodel_int8.json`):
+
+```
+golden: gvlid_healthy_0002   66/66 layers, logits [-4780, -5173, 19928, -9334]  ok
+        gvlid_blackrot_0065  66/66 layers, logits [13022, -8193, -5804, 1553]   ok
+        gvlid_esca_0007      66/66 layers, logits [701, 8945, -6194, -3614]     ok
+        gvlid_blight_0003    66/66 layers, logits [2699, -5676, -810, 4153]     ok
+gvlid_test: q8_hash_mismatches [], logits_equal_to_int_pipeline 319 (of 319)
+pv_test:    q8_hash_mismatches [], logits_equal_to_int_pipeline 617 (of 617)
+latency: last_logits [-4780, -5173, 19928, -9334], last_logits_equal true
+```
+
+- **Bit-exact on a second CPU.** The integer pipeline gives the same int16 logits on ARM, under
+  gcc 14.2, as on the PC. Its accuracy is therefore the committed int8 reports' by construction.
+- **Wrong images:**
+  - the C model: `gvlid_blackrot_0101` (called Healthy), `gvlid_blight_0005` (Black Rot) and one
+    PlantVillage Black Rot photograph (Leaf Blight);
+  - ONNX Runtime: the last two.
+- **The C model's 555.50 ms** describes the reference code as written: one core, plain C loops,
+  and about 66 buffers allocated per inference inside the timed call (found in the 2026-12-01
+  review). It is not the best a CPU can do with this arithmetic.
+- **Run times (derived from the reports' timestamps):**
+  - FP32 2 min 26 s, int8 1 min 18 s, C model 7 min 28 s;
+  - the accuracy phase on four `bench` processes: 46 s (GVLiD) and 89 s (PlantVillage).
+  - The lab guide had estimated "about an hour" for Part D.
+
+#### What went wrong on the way
+
+- **The SD card that came with the Pi** held Raspberry Pi OS from 2022-01-28 (bullseye, desktop,
+  32-bit kernels, Python 3.9). It had no SSH and no Wi-Fi set up. It was re-flashed with Lite
+  64-bit, since ONNX Runtime has no 32-bit wheels.
+- **The card was write-protected in the laptop's SD slot at first** (`IsReadOnly: True`, "The
+  media is write protected"). The flash then went through; the cause wasn't confirmed.
+- **After a reboot, `vinepi.local` stopped resolving** on the PC, with NordVPN connected. The cause
+  wasn't confirmed. The Pi was found at 192.168.1.202 by its Raspberry Pi MAC prefix and reached
+  with `ssh -o HostKeyAlias=vinepi.local`, so the saved host key still checks it.
+- **Operator slips, each caught by the scripts or the shell:**
+  - running from `~` instead of the bundle;
+  - `--power-seconds off`, which isn't a number;
+  - a new session without the venv: `ModuleNotFoundError: numpy`;
+  - copying the C model's report before it was written.
+- **A smoke report** (`..._ort_fp32_t4_smoke.json`, `--limit`) stays out of `software/runs/`, as
+  intended.
+
+#### Not done
+
+- **Power.** No wall-plug meter. Every report has `"power": null`. The supervisor is being asked
+  whether the lab has a meter (DD-038).
+- **ONNX Runtime on one thread** (guide D5), the like-for-like per-core row against the C model.
+- **The Jetson Nano.**
+- **The thesis.** The comparison macros are not generated yet. The `TODO(COMPARISON)` comments in
+  `introduction.tex` and `related_work.tex` still say nothing is measured.
+
+#### Next
+
+- Decide DD-038 (proposed today). Accepted 2026-12-03.
+- Correct the "end to end" sentence in `software/edge/bench_ort.py` and `software/edge/README.md`.
+  It says the Pi's figure starts where the FPGA's does, and it doesn't. Done 2026-12-03.
+- Commit the four reports as `runs: ...`.
+- Power with a meter; optionally D5; then the Nano.

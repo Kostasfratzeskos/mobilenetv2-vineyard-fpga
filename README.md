@@ -22,7 +22,11 @@ where the previous model scored 21.94%, and 99.84% on PlantVillage's.
 The evaluation also runs **the same model on two edge devices** — a Raspberry Pi 4 (CPU) and a
 Jetson Nano (GPU) — on the same test images, with the same measurements (DD-036). The data is two
 datasets, each with its own test number: PlantVillage's grape leaves, split by leaf (DD-034), and,
-since 2026-11-30, GVLiD's field photographs, split by look-alike group (DD-037).
+since 2026-11-30, GVLiD's field photographs, split by look-alike group (DD-037). The Raspberry Pi 4
+ran `147d289792f2` on 2026-12-02 (DD-038, `software/runs/*_rpi4_*.json`). The C model there gives
+the integer pipeline's logits on all 936 test images. ONNX Runtime's int8 takes 21.51 ms per
+inference on four cores and FP32 43.99 ms (medians). Its power is not measured yet, and the Nano
+hasn't run.
 
 ## The verification spine
 The software int8 model produces the exact integer output of every layer — the *golden vectors*.

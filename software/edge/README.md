@@ -54,10 +54,17 @@ marked `smoke` and named `..._smoke.json`, so it can't pass for a result.
   per-channel weights, which DD-005 uses too. It is ONNX Runtime's quantiser, not this project's,
   so its accuracy gets its own line (DD-036). Tuning it would be done on val/, never on test/.
 - **Latency:** batch 1, a warm-up, then at least 500 timed runs, reported as median and p95.
-  Inference alone, and end to end from the decoded 256x256 image in memory, which is where the
-  FPGA's figure starts.
+  Inference alone, and end to end from the decoded 256x256 image in memory. File decoding is timed
+  apart. The FPGA's `vinecam --image` figure starts later, at a finished int8 tensor, and covers the
+  image DMA and the accelerator run. The two "end to end" figures are therefore not the same
+  measurement. DD-038 defines each one.
 - **Conditions:** the runs refuse to start unless the governor is `performance`. They record
   `vcgencmd get_throttled` before and after, with clocks, temperature and every version.
+
+Run so far: the Raspberry Pi 4, on 2026-12-02, from the bundle of commit 66348ef. Its three
+reports are `software/runs/mobilenetv2_grape_pv_gvlid_rpi4_{ort_fp32_t4,ort_int8_t4,cmodel_int8}.json`,
+next to the PC's `mobilenetv2_grape_pv_gvlid_onnx_check.json`. DD-038 has the results and the
+latency definitions. Power wasn't measured (no meter).
 
 Not here yet: the Jetson Nano (TensorRT FP32 and FP16, from the same ONNX file), and the live
 webcam on the Pi and the Nano.
