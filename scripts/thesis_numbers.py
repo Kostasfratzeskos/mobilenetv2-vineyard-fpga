@@ -170,6 +170,11 @@ def network_macros(lines):
     emit(lines, "BiasMB", "{:.2f}".format(bias_bytes / 1e6))
     emit(lines, "PwLayers", len(pw))
     emit(lines, "DwLayers", len(dw))
+    emit(lines, "PwConvs", sum(1 for op in manifest["ops"] if op["kind"] == "conv"
+                               and op["groups"] == 1 and op["weight_shape"][2] == 1),
+         "1x1 convolutions only; PwLayers also counts the classifier, which runs on the array")
+    emit(lines, "ResAdds", sum(1 for op in manifest["ops"] if op["kind"] == "res_add"),
+         "residual additions")
     for key, macro in (("pointwise", "PwMacPct"), ("depthwise", "DwMacPct"),
                        ("stem", "StemMacPct"), ("other", "OtherMacPct")):
         emit(lines, macro, "{:.1f}".format(100.0 * macs[key] / total_macs))
@@ -209,6 +214,7 @@ def accumulator_macros(lines):
         manifest = json.load(fh)
     a_max = 128
     worst = (0, "?", -1, 0)               # bound, layer, channel, that channel's bias
+    big = (0, "?", -1)                    # the largest |folded bias|: conv layers only
     geo = (0, "?")                        # taps * 128 * 128, the format-only bound
     shift = (0, "?")
     peaks = []
@@ -220,6 +226,10 @@ def accumulator_macros(lines):
             sh = _hex_values(os.path.join(EXPORT_DIR, files["shift"]), 8)
             oc = op["weight_shape"][0]
             taps = len(w) // oc
+            if op["kind"] == "conv":      # the classifier's bias is its own, not BN-folded
+                for c in range(oc):
+                    if abs(b[c]) > big[0]:
+                        big = (abs(b[c]), op["name"], c)
             peak = 0
             for c in range(oc):
                 bound = sum(abs(x) for x in w[c * taps:(c + 1) * taps]) * a_max + abs(b[c])
@@ -248,6 +258,8 @@ def accumulator_macros(lines):
     emit(lines, "AccBoundLayer", worst[1])
     emit(lines, "AccBoundChannel", worst[2])
     emit(lines, "AccBoundBias", thin(abs(worst[3])), "that channel's folded bias, alone")
+    emit(lines, "BiasMax", thin(big[0]),
+         "the largest |folded bias| of any convolution: %s, channel %d" % (big[1], big[2]))
     if acc_w:
         emit(lines, "AccRange", thin(1 << (acc_w - 1)), "2^(ACC_W-1), ACC_W = %d read from the RTL" % acc_w)
         emit(lines, "AccMargin", "{:.1f}".format((1 << (acc_w - 1)) / worst[0]), "at ACC_W = %d" % acc_w)
@@ -261,6 +273,70 @@ def accumulator_macros(lines):
          "layers whose bound does not fit the original 21-bit accumulator")
     emit(lines, "MaxShift", shift[0], "the largest requantization shift exported")
     emit(lines, "MaxShiftLayer", shift[1])
+    lines.append("")
+
+
+def array_macros(lines):
+    """The array sizes (DD-013, DD-014), read from the RTL top as ACC_W is."""
+    with open(RTL_TOP, encoding="utf-8") as fh:
+        rtl = fh.read()
+    par = {}
+    for name in ("TM", "TN", "TC"):
+        m = re.search(r"parameter\s+%s\s*=\s*(\d+)" % name, rtl)
+        par[name] = int(m.group(1)) if m else None
+    lines.append("% --- the array sizes (DD-013, DD-014), read from "
+                 + os.path.relpath(RTL_TOP, ROOT).replace("\\", "/") + " ---")
+    if par["TM"] and par["TN"]:
+        emit(lines, "PwMacsPerCycle", par["TM"] * par["TN"],
+             "TM x TN = %d x %d, the pointwise array (DD-013)" % (par["TM"], par["TN"]))
+    if par["TC"]:
+        emit(lines, "DwChannels", par["TC"], "TC, depthwise channels in parallel (DD-014)")
+    lines.append("")
+
+
+# The MobileNetV2 table of Chapter 3: one row per line of the paper's Table 2.
+# features.N belongs to the row whose tuple holds N.
+TABLE_ROWS = [("Stem", (0,)), ("SeqA", (1,)), ("SeqB", (2, 3)), ("SeqC", (4, 5, 6)),
+              ("SeqD", (7, 8, 9, 10)), ("SeqE", (11, 12, 13)), ("SeqF", (14, 15, 16)),
+              ("SeqG", (17,)), ("Head", (18,))]
+
+
+def table_macros(lines):
+    """MACs per row of the MobileNetV2 table in Chapter 3, in millions.
+
+    The walk is load_ops()'s, per op instead of per kind. The rows must add up
+    to load_ops()'s total (\\thMacs); the script stops if they do not.
+    """
+    with open(MANIFEST, encoding="utf-8") as fh:
+        manifest = json.load(fh)
+    row_of = {i: row for row, idx in TABLE_ROWS for i in idx}
+    total = {row: 0 for row, _ in TABLE_ROWS}
+    total["Gap"] = total["Fc"] = 0
+    h = w = manifest["img_size"]
+    c = 3
+    for op in manifest["ops"]:
+        if op["kind"] == "conv":
+            oc, ic_g, kh, kw = op["weight_shape"]
+            s, p = op["stride"][0], op["padding"][0]
+            oh = (h + 2 * p - kh) // s + 1
+            ow = (w + 2 * p - kw) // s + 1
+            total[row_of[int(op["name"].split(".")[1])]] += oh * ow * oc * ic_g * kh * kw
+            h, w, c = oh, ow, oc
+        elif op["kind"] == "gap":
+            total["Gap"] += c * h * w
+            h = w = 1
+        elif op["kind"] == "linear":
+            oc, ic = op["weight_shape"][:2]
+            total["Fc"] += oc * ic
+            c = oc
+    macs = load_ops()[4]
+    if sum(total.values()) != sum(macs.values()):
+        sys.exit("table_macros: the rows add up to %d, load_ops() to %d"
+                 % (sum(total.values()), sum(macs.values())))
+    lines.append("% --- MACs per row of the MobileNetV2 table of Chapter 3, in millions ---")
+    for row in [r for r, _ in TABLE_ROWS] + ["Gap", "Fc"]:
+        emit(lines, "Macs%sM" % row, "{:.2f}".format(total[row] / 1e6))
+    emit(lines, "MacsTotalM", "{:.2f}".format(sum(total.values()) / 1e6))
     lines.append("")
 
 
@@ -383,6 +459,8 @@ def main():
     ]
     network_macros(lines)
     accumulator_macros(lines)
+    array_macros(lines)
+    table_macros(lines)
     accuracy_macros(lines)
     run_macros(lines)
 

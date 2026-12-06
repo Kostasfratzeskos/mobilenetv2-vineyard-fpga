@@ -1,10 +1,26 @@
 % !TEX root = ../main.tex
 % ===========================================================================
-% SOURCES: docs/controller_design.md (Greek - the roofline and the parallelism
+% SOURCES (Sections 3.1-3.3): the author's own text of Chapter 3 (branch
+%            thesis-writing-v2), reviewed on 2026-12-04. Every cited claim was
+%            checked against its source that day; the comments in
+%            references.bib give the pages.
+%          docs/design_decisions.md: DD-005 (the quantization scheme), DD-009
+%            (the residual addition), DD-010 (the GAP division folded into the
+%            multiplier), DD-011 (int16 logits), DD-013 and DD-014 (the array
+%            sizes), DD-019 and DD-034 (the folded bias and the accumulator bound)
+%          code: software/train/quantize.py (symmetric scales, max|x| / 127;
+%            to_fixed_point), software/cmodel/src/requantize.c (the rounding
+%            rule), torchvision's InvertedResidual (the shortcut rule)
+%          every figure of this work is a macro from scripts/thesis_numbers.py:
+%            the Table 3.2 MACs, the operation counts, the array sizes (read from
+%            accel_top.v) and \thBiasMax, which depends on the model
+%
+% STATUS ON 2026-12-04: Sections 3.4-3.6 below are still the outline of the
+% previous draft; the author rewrites them next. Their sources:
+%          docs/controller_design.md (Greek - the roofline and the parallelism
 %            study are here; reuse the Greek text for the extended summary
 %            rather than translating twice)
-%          docs/references/MobileNetOrigPaper.pdf, 1712.05877v1.pdf (Jacob),
-%            wp486-deep-learning-int8.pdf, ug579-ultrascale-dsp.pdf,
+%          docs/references/wp486-deep-learning-int8.pdf, ug579-ultrascale-dsp.pdf,
 %            ug1085-zynq-ultrascale-trm.pdf
 %
 % DISCIPLINE FOR THIS CHAPTER: background earns its place only where a later
@@ -17,62 +33,570 @@
 \section{Convolutional Neural Networks}
 \label{sec:cnn}
 
+A convolutional neural network is a deep neural network designed for data arranged in
+grids, such as a colour image, whose red, green and blue channels form three
+two-dimensional arrays~\cite{lecun1998gradient,lecun2015deeplearning}. A CNN is
+organised as a sequence of layers, each of which transforms a three-dimensional array of
+activations, called a feature map, into another. This section first defines the
+convolutional layer and fixes the notation used throughout the thesis
+(Section~\ref{sec:conv-layers}), and then outlines how the weights of a network are
+obtained (Section~\ref{sec:transfer}).
+
 \subsection{Convolutional Layers}
 \label{sec:conv-layers}
-% Keep short. The loop nest defined here is reused verbatim in
-% Section~\ref{sec:tiling} and Chapter~\ref{chap:architecture}, so fix the notation now:
-% OH, OW, IC, OC, KH, KW, stride, padding - and use it everywhere after.
+
+A convolutional layer receives an input feature map of $\mathit{IC}$ channels, each of
+height $\mathit{IH}$ and width $\mathit{IW}$, and produces an output feature map of
+$\mathit{OC}$ channels, each of size $\mathit{OH} \times \mathit{OW}$. Every output
+channel is computed by its own filter of $\mathit{IC} \times \mathit{KH} \times
+\mathit{KW}$ weights, which is applied at every spatial position of the input. Two
+further parameters control how the filter moves across the input: the stride $s$, which
+is the step between consecutive filter positions, and the padding $P$, which is the
+number of zero-valued rows and columns added to each border of the input.
+Table~\ref{tab:conv-notation} summarises this notation, which is used unchanged in the
+remainder of the thesis.
+
+\begin{table}[t]
+  \centering
+  \caption{Notation for a convolutional layer.}
+  \label{tab:conv-notation}
+  \small
+  \begin{tabular}{ll}
+    \toprule
+    Symbol & Meaning \\
+    \midrule
+    $\mathit{IC}$, $\mathit{IH}$, $\mathit{IW}$ & input channels, input height, input width \\
+    $\mathit{OC}$, $\mathit{OH}$, $\mathit{OW}$ & output channels, output height, output width \\
+    $\mathit{KH}$, $\mathit{KW}$ & filter height and width \\
+    $s$ & stride \\
+    $P$ & zero padding on each border \\
+    $\mathit{ic}$, $\mathit{oc}$, $\mathit{oh}$, $\mathit{ow}$, $\mathit{kh}$, $\mathit{kw}$
+      & loop indices over the corresponding dimensions \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Each element of the output feature map is a weighted sum over one window of the input,
+plus a per-channel bias $b$:
+% Tighter operator spacing in this display only, so that the equation number
+% stays on the line of the sum instead of dropping below it.
+\begin{multline}
+  O[\mathit{oc}][\mathit{oh}][\mathit{ow}] = b[\mathit{oc}] \\
+    \medmuskip=1.5mu
+    + \sum_{\mathit{ic}=0}^{\mathit{IC}-1} \sum_{\mathit{kh}=0}^{\mathit{KH}-1}
+      \sum_{\mathit{kw}=0}^{\mathit{KW}-1}
+      W[\mathit{oc}][\mathit{ic}][\mathit{kh}][\mathit{kw}] \cdot
+      I[\mathit{ic}][\mathit{oh} \cdot s + \mathit{kh} - P][\mathit{ow} \cdot s + \mathit{kw} - P]
+  \label{eq:conv}
+\end{multline}
+where $I$ is the input feature map, $W$ the weights, and any input position that falls
+outside the $\mathit{IH} \times \mathit{IW}$ input is taken as zero. Strictly,
+Equation~\eqref{eq:conv} is a cross-correlation rather than a convolution, since the
+filter is not flipped; deep learning frameworks follow this convention and retain the
+term ``convolution''~\cite{goodfellow2016deep}. The distinction matters in this thesis,
+because the hardware must reproduce the software model bit for bit and must therefore
+index the weights exactly as Equation~\eqref{eq:conv} does.
+
+The spatial size of the output follows from the input size, the filter size, the stride
+and the padding~\cite{dumoulin2016guide}:
+\begin{equation}
+  \mathit{OH} = \left\lfloor \frac{\mathit{IH} + 2P - \mathit{KH}}{s} \right\rfloor + 1,
+  \qquad
+  \mathit{OW} = \left\lfloor \frac{\mathit{IW} + 2P - \mathit{KW}}{s} \right\rfloor + 1
+  \label{eq:outsize}
+\end{equation}
+Since every output element requires $\mathit{IC} \cdot \mathit{KH} \cdot \mathit{KW}$
+multiply-accumulate (MAC) operations, the total workload of one layer is
+\begin{equation}
+  \mathrm{MACs} = \mathit{OH} \cdot \mathit{OW} \cdot \mathit{OC} \cdot \mathit{IC}
+    \cdot \mathit{KH} \cdot \mathit{KW}
+  \label{eq:macs}
+\end{equation}
+This count is the basis of the workload argument in Section~\ref{sec:dwsep}.
+
+Algorithm~\ref{alg:conv} expresses Equation~\eqref{eq:conv} as a nest of six loops, one
+per dimension. In floating-point arithmetic the order of these loops affects the result
+through rounding. In the integer arithmetic used by this thesis
+(Section~\ref{sec:requant-theory}), however, any reordering of the loops produces
+exactly the same result, provided that the accumulator is wide enough for no
+intermediate sum to overflow, a condition established in Section~\ref{sec:acc-bound}. An
+accelerator is therefore free to choose which loops to unroll in hardware and how to
+tile them (Section~\ref{sec:tiling}) without any loss of bit-exactness.
+
+\begin{algorithm}[t]
+  \caption{Reference loop nest of a convolutional layer (Equation~\eqref{eq:conv}).}
+  \label{alg:conv}
+  \begin{algorithmic}
+    \For{$\mathit{oc} = 0$ \textbf{to} $\mathit{OC}-1$}
+      \For{$\mathit{oh} = 0$ \textbf{to} $\mathit{OH}-1$}
+        \For{$\mathit{ow} = 0$ \textbf{to} $\mathit{OW}-1$}
+          \State $\mathit{acc} \gets b[\mathit{oc}]$
+          \For{$\mathit{ic} = 0$ \textbf{to} $\mathit{IC}-1$}
+            \For{$\mathit{kh} = 0$ \textbf{to} $\mathit{KH}-1$}
+              \For{$\mathit{kw} = 0$ \textbf{to} $\mathit{KW}-1$}
+                \State $y \gets \mathit{oh} \cdot s + \mathit{kh} - P$;\quad
+                       $x \gets \mathit{ow} \cdot s + \mathit{kw} - P$
+                \If{$0 \le y < \mathit{IH}$ \textbf{and} $0 \le x < \mathit{IW}$}
+                  \State $\mathit{acc} \gets \mathit{acc}
+                         + W[\mathit{oc}][\mathit{ic}][\mathit{kh}][\mathit{kw}]
+                         \cdot I[\mathit{ic}][y][x]$
+                \EndIf
+              \EndFor
+            \EndFor
+          \EndFor
+          \State $O[\mathit{oc}][\mathit{oh}][\mathit{ow}] \gets f(\mathit{acc})$
+        \EndFor
+      \EndFor
+    \EndFor
+  \end{algorithmic}
+\end{algorithm}
+
+The function $f$ in Algorithm~\ref{alg:conv} is a non-linear activation, applied element
+by element. Without it, a stack of convolutional layers would collapse into a single
+linear transformation. The most common choice is the rectified linear unit,
+$\mathrm{ReLU}(x) = \max(0, x)$. MobileNetV2 uses its bounded variant,
+\begin{equation}
+  \mathrm{ReLU6}(x) = \min\bigl(\max(0, x),\, 6\bigr)
+  \label{eq:relu6}
+\end{equation}
+because of its robustness in low-precision computation~\cite{sandler2018mobilenetv2}.
+In the integer pipeline of this thesis, ReLU6 reduces to a clamp that is applied as part
+of the requantisation step (Section~\ref{sec:requant-theory}).
+
+Two special cases of Equation~\eqref{eq:conv} account for most of the layers of
+MobileNetV2: the pointwise convolution, with $\mathit{KH} = \mathit{KW} = 1$, and the
+depthwise convolution, in which each filter is applied to a single input channel. Both
+are defined in Section~\ref{sec:dwsep}.
+
+Finally, a classification network must reduce its last feature map to one score per
+class. MobileNetV2 reduces the spatial resolution inside the network with stride-2
+convolutions rather than pooling layers, and applies pooling only once, at the end: a
+global average pooling layer~\cite{lin2014nin} averages each channel over all of its
+spatial positions, reducing an $\mathit{OH} \times \mathit{OW} \times C$ feature map to a
+vector of $C$ values. In the integer pipeline of this thesis, the division by the number
+of spatial positions, 49 for a $\thImgSize \times \thImgSize$ input, is folded into the
+requantisation multiplier of Section~\ref{sec:requant-theory}, so that no divider is
+needed. A fully connected layer then maps this vector to one score, or logit, per class;
+it is equivalent to a pointwise convolution applied to a $1 \times 1$ feature map. During
+training, the logits are converted into class probabilities by the softmax function. At
+inference time, however, the predicted class is simply the index of the largest logit,
+so the softmax does not need to be computed.
 
 \subsection{Training and Transfer Learning}
 \label{sec:transfer}
-% ImageNet pretraining [deng2009imagenet] -> fine-tuning on 4 grape classes.
-% Only as much as Section~\ref{sec:training} needs.
+
+The weights and biases of a CNN are learned from labelled examples. Training minimises a
+loss function, typically the cross-entropy between the predicted class probabilities and
+the true labels, by gradient descent, with the gradients computed by
+backpropagation~\cite{lecun2015deeplearning}. Training is computationally expensive and
+is performed offline, in floating-point arithmetic. Once training is complete, the
+weights are fixed, and only the forward pass, known as inference, must be executed for
+each new image. The accelerator presented in this thesis performs inference only.
+
+Training a deep CNN from random initial weights requires a large labelled dataset, and
+the grape-leaf dataset used in this thesis is far smaller than those on which such
+networks are normally trained. Transfer learning addresses this limitation: a network is
+first trained on a large base dataset, typically ImageNet~\cite{deng2009imagenet}, and
+its learned weights are then reused as the starting point for the target task. This
+works because the features learned by the early layers of a CNN are general rather than
+specific to one dataset: networks trained on natural images consistently learn
+first-layer features that resemble Gabor filters and colour blobs, while the features of
+later layers become increasingly specific to the original
+task~\cite{yosinski2014transferable}. Furthermore, initialising a network with
+transferred features has been shown to improve generalisation even after the whole
+network has been fine-tuned on the target dataset~\cite{yosinski2014transferable}.
+
+In practice, the original classifier, which has one output per ImageNet class, is
+replaced by a new fully connected layer with one output per target class, four in this
+thesis. The network is then trained on the target images, either by updating only the
+new classifier while the pretrained layers remain frozen, or by fine-tuning all layers
+with a small learning rate. The procedure used in this thesis is described in
+Section~\ref{sec:training}.
 
 \section{The MobileNetV2 Architecture}
 \label{sec:mobilenetv2}
 
+MobileNetV2~\cite{sandler2018mobilenetv2} is a CNN designed for mobile and embedded
+devices, where computation, memory and power are limited. For a $224 \times 224$ input,
+it requires approximately 300 million multiply-adds and 3.4 million
+parameters~\cite{sandler2018mobilenetv2}. This efficiency rests on two building blocks:
+the depthwise separable convolution, on which its predecessor
+MobileNet~\cite{howard2017mobilenets} was built (Section~\ref{sec:dwsep}), and the
+inverted residual block with a linear bottleneck (Section~\ref{sec:inverted-residual}).
+Section~\ref{sec:mbv2-structure} then describes the complete network as used in this
+thesis.
+
 \subsection{Depthwise Separable Convolution}
 \label{sec:dwsep}
-% [howard2017mobilenets]. Give the MAC-count argument, because it is what
-% justifies having two separate engines in Chapter~\ref{chap:architecture}: the
-% pointwise convolutions carry \thPwMacPct\% of the MACs and the depthwise
-% ones \thDwMacPct\%, which is why they get 512 MACs/cycle and 16 channels
-% respectively rather than equal budgets.
+
+A standard convolutional layer filters its input and combines the filtered channels into
+new features in a single step, at the cost given by Equation~\eqref{eq:macs}. A
+depthwise separable convolution factorises this step into two
+layers~\cite{howard2017mobilenets}. First, a depthwise convolution applies one
+$\mathit{KH} \times \mathit{KW}$ filter to each input channel separately, so that the
+number of output channels equals the number of input channels ($\mathit{OC} =
+\mathit{IC}$). Second, a pointwise convolution, which is a standard convolution with
+$\mathit{KH} = \mathit{KW} = 1$, combines the $\mathit{IC}$ filtered channels into
+$\mathit{OC}$ new ones. In the notation of Table~\ref{tab:conv-notation}, the two layers
+cost
+\begin{align}
+  \mathrm{MACs}_{\mathrm{dw}} &= \mathit{OH} \cdot \mathit{OW} \cdot \mathit{IC} \cdot
+    \mathit{KH} \cdot \mathit{KW} \label{eq:macs-dw} \\
+  \mathrm{MACs}_{\mathrm{pw}} &= \mathit{OH} \cdot \mathit{OW} \cdot \mathit{OC} \cdot
+    \mathit{IC} \label{eq:macs-pw}
+\end{align}
+Dividing their sum by the cost of the standard convolution in Equation~\eqref{eq:macs}
+gives the reduction factor~\cite{howard2017mobilenets}:
+\begin{equation}
+  \frac{\mathrm{MACs}_{\mathrm{dw}} + \mathrm{MACs}_{\mathrm{pw}}}{\mathrm{MACs}_{\mathrm{std}}}
+  = \frac{1}{\mathit{OC}} + \frac{1}{\mathit{KH} \cdot \mathit{KW}}
+  \label{eq:dwsep-ratio}
+\end{equation}
+Since $\mathit{OC}$ is large in practice, the second term dominates: with $3 \times 3$
+filters, a depthwise separable convolution uses between 8 and 9 times less computation
+than a standard one~\cite{howard2017mobilenets}.
+
+The factorisation also changes where the computation lies. The depthwise layers become
+cheap, and the pointwise layers carry almost all of the work: in the original MobileNet,
+95\% of the computation time is spent in $1 \times 1$
+convolutions~\cite{howard2017mobilenets}. The same holds for the network used in this
+thesis (Section~\ref{sec:mbv2-structure}). Of its \thMacsM{} million MACs per inference,
+the pointwise convolutions account for \thPwMacPct\%, the depthwise convolutions for
+\thDwMacPct\%, and the first, standard convolution for \thStemMacPct\%.
+
+The two layer types also differ in how often each input value is reused. In a pointwise
+convolution, every input activation is multiplied by the weights of all $\mathit{OC}$
+filters, so a single activation feeds $\mathit{OC}$ MAC operations. In a depthwise
+convolution, each input channel is read by exactly one filter: an activation contributes
+to at most $\mathit{KH} \cdot \mathit{KW}$ MAC operations, all within its own channel,
+and there is no reuse across output channels. As a result, the two layer types place
+very different demands on hardware: a large array of multipliers that is fully occupied
+by pointwise layers would remain mostly idle on depthwise layers. This difference,
+together with the MAC distribution above, is the reason why the accelerator of this
+thesis uses separate engines for the pointwise and depthwise layers, which process
+\thPwMacsPerCycle{} MACs per cycle and \thDwChannels{} channels in parallel,
+respectively, rather than one shared engine (Chapter~\ref{chap:architecture}).
 
 \subsection{Inverted Residual Blocks and Linear Bottlenecks}
 \label{sec:inverted-residual}
-% [sandler2018mobilenetv2]. The residual connection is what forces the
-% requantisation question in Section~\ref{sec:residual-add}; flag that forward.
+
+Deep networks are easier to train when a group of layers learns a residual function
+$F(x)$, and its input $x$ is added back to its output through a shortcut
+connection~\cite{he2016resnet}:
+\begin{equation}
+  y = x + F(x)
+  \label{eq:residual}
+\end{equation}
+In traditional residual networks, the shortcut connects wide layers, and the block
+narrows the representation internally. MobileNetV2 inverts this structure: its residual
+block has thin bottleneck layers at the input and output, and expands the representation
+in between~\cite{sandler2018mobilenetv2}. Each block consists of three layers:
+\begin{enumerate}
+  \item a $1 \times 1$ expansion convolution, which increases the number of channels by an
+    expansion factor $t$, followed by ReLU6;
+  \item a $3 \times 3$ depthwise convolution with stride $s$, followed by ReLU6;
+  \item a $1 \times 1$ projection convolution, which reduces the channels to the output
+    width of the block, with no activation function.
+\end{enumerate}
+The expansion factor is $t = 6$ in all blocks except the first, where $t = 1$, so that
+the expansion layer is not needed~\cite{sandler2018mobilenetv2}.
+
+The missing activation after the projection layer is deliberate. The authors of
+MobileNetV2 found experimentally that using linear layers in the narrow bottlenecks is
+crucial, since a non-linearity such as ReLU applied to a low-dimensional representation
+destroys too much information~\cite{sandler2018mobilenetv2}. The bottleneck is therefore
+called \emph{linear}.
+
+A shortcut can only be added when the input and output of a block have the same shape.
+In the reference implementation, it is therefore used only in blocks with stride 1 whose
+input and output have the same number of channels; in the network of this thesis, this
+applies to \thResAdds{} of the 17 blocks (Section~\ref{sec:mbv2-structure}).
+
+In floating-point arithmetic, the shortcut is a simple element-wise addition. In
+integer-only arithmetic, however, the two operands of the addition, the input of the
+block and the output of its projection layer, are quantised with different scales and
+cannot be added directly: one of them must first be rescaled onto the scale of the
+other. In this thesis, the shortcut branch is rescaled onto the scale of the main branch,
+which can change the result by at most one least significant bit compared with a
+floating-point simulation of the quantised network (Section~\ref{sec:requant-theory});
+the details are given in Section~\ref{sec:residual-add}.
 
 \subsection{Network Structure}
 \label{sec:mbv2-structure}
-% The table of blocks. Generate it from software/export/manifest.json rather
-% than copying it from the paper - this thesis runs a 4-class variant, and the
-% classifier is \thClasses{} outputs, not 1000.
 
-\section{Quantization of Neural Networks}
+Table~\ref{tab:mbv2} lists the complete network as used in this thesis. It follows the
+original architecture~\cite{sandler2018mobilenetv2}, with one difference: the final
+classifier has four outputs, one per class (black rot, esca, healthy and leaf blight),
+instead of the 1,000 outputs of the ImageNet version. Each bottleneck row describes a
+sequence of $n$ identical blocks with expansion factor $t$ and $c$ output channels; the
+first block of each sequence has stride $s$, and all others use stride
+1~\cite{sandler2018mobilenetv2}.
+
+% The short caption keeps the \cite out of the List of Tables: a citation in the
+% front matter would be numbered first and renumber the whole bibliography.
+\begin{table}[t]
+  \centering
+  \caption[MobileNetV2 as used in this thesis]{MobileNetV2 as used in this thesis
+           ($\thImgSize \times \thImgSize$ input, four classes). Adapted
+           from~\cite{sandler2018mobilenetv2}; MACs computed with
+           Equations~\eqref{eq:macs}, \eqref{eq:macs-dw} and~\eqref{eq:macs-pw}.}
+  \label{tab:mbv2}
+  \small
+  \begin{tabular}{llrrrrr}
+    \toprule
+    Input & Operator & $t$ & $c$ & $n$ & $s$ & MACs (millions) \\
+    \midrule
+    $224 \times 224 \times 3$   & conv2d $3 \times 3$ & --  & 32   & 1  & 2  & \thMacsStemM \\
+    $112 \times 112 \times 32$  & bottleneck          & 1   & 16   & 1  & 1  & \thMacsSeqAM \\
+    $112 \times 112 \times 16$  & bottleneck          & 6   & 24   & 2  & 2  & \thMacsSeqBM \\
+    $56 \times 56 \times 24$    & bottleneck          & 6   & 32   & 3  & 2  & \thMacsSeqCM \\
+    $28 \times 28 \times 32$    & bottleneck          & 6   & 64   & 4  & 2  & \thMacsSeqDM \\
+    $14 \times 14 \times 64$    & bottleneck          & 6   & 96   & 3  & 1  & \thMacsSeqEM \\
+    $14 \times 14 \times 96$    & bottleneck          & 6   & 160  & 3  & 2  & \thMacsSeqFM \\
+    $7 \times 7 \times 160$     & bottleneck          & 6   & 320  & 1  & 1  & \thMacsSeqGM \\
+    $7 \times 7 \times 320$     & conv2d $1 \times 1$ & --  & 1280 & 1  & 1  & \thMacsHeadM \\
+    $7 \times 7 \times 1280$    & global average pool & --  & --   & 1  & -- & \thMacsGapM \\
+    $1 \times 1 \times 1280$    & fully connected     & --  & \thClasses & -- & -- & \thMacsFcM \\
+    \midrule
+    Total & & & & & & \thMacsTotalM \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The network begins with a stem, a standard $3 \times 3$ convolution with stride 2, which
+is the only standard $3 \times 3$ convolution in the network. It is followed by 17
+bottleneck blocks in seven sequences, a final $1 \times 1$ convolution that expands the
+representation to 1,280 channels, global average pooling over the remaining $7 \times 7 =
+49$ spatial positions, and the fully connected classifier. The spatial resolution is
+halved five times, from $224 \times 224$ at the input to $7 \times 7$ before the pooling
+layer.
+
+In total, the network performs \thMacs{} MACs per inference, of which \thMacsConv{} are
+in the convolutional layers. It has \thWeightMB{} million weights, which occupy
+\thWeightMB{}~MB in 8-bit form, compared with the 3.4 million parameters of the ImageNet
+version~\cite{sandler2018mobilenetv2}. The difference comes almost entirely from the
+classifier, which has $1{,}280 \times 4$ weights instead of $1{,}280 \times 1{,}000$.
+
+From the point of view of hardware, the network is built from only six types of
+operation: one standard $3 \times 3$ convolution, \thPwConvs{} pointwise convolutions
+(including the final $1 \times 1$ convolution), \thDwLayers{} depthwise convolutions,
+\thResAdds{} residual additions, one global average pooling layer and one fully connected
+layer. These six operation types form the complete workload that the accelerator must
+support.
+
+\section{Quantisation of Neural Networks}
 \label{sec:quantization}
 
-\subsection{Uniform Quantization}
-\label{sec:uniform-quant}
-% [jacob2018quantization], [krishnamoorthi2018whitepaper]. Define scale and
-% zero-point once, here, in the notation Section~\ref{sec:quant-scheme} will use.
+A trained CNN stores its weights and activations as 32-bit floating-point numbers.
+Quantisation replaces them with low-precision integers, typically of 8 bits, which
+reduces the memory footprint by a factor of four and allows the arithmetic to be
+performed with integer multipliers and adders instead of floating-point
+units~\cite{jacob2018quantization,krishnamoorthi2018whitepaper}. For an FPGA
+accelerator, the second benefit is decisive, since the DSP blocks of the device
+(Section~\ref{sec:dsp48}) are built for fixed-point arithmetic. This section defines
+uniform quantisation (Section~\ref{sec:uniform-quant}) and its granularity
+(Section~\ref{sec:per-channel}), explains how batch normalisation is removed before
+quantisation (Section~\ref{sec:bn-folding}), and derives the integer-only computation of
+a layer that the accelerator executes (Section~\ref{sec:requant-theory}).
 
-\subsection{Per-Tensor and Per-Channel Quantization}
+\subsection{Uniform Quantisation}
+\label{sec:uniform-quant}
+
+Uniform quantisation maps a real value $r$ to an integer $q$ through an affine
+relation~\cite{jacob2018quantization}:
+\begin{equation}
+  r = S\,(q - Z)
+  \label{eq:affine}
+\end{equation}
+where the scale $S$ is a positive real number and the zero-point $Z$ is the integer that
+represents the real value 0. Because $Z$ is an integer, the real value zero is
+represented exactly~\cite{krishnamoorthi2018whitepaper}, a property that matters for
+zero padding (Section~\ref{sec:conv-layers}) and for activation functions such as ReLU.
+Conversely, a real value is quantised by
+\begin{equation}
+  q = \mathrm{clamp}\bigl(\mathrm{round}(r / S) + Z,\; q_{\min},\; q_{\max}\bigr)
+  \label{eq:quantize}
+\end{equation}
+where, for signed 8-bit integers, $q_{\min} = -128$ and $q_{\max} = 127$. The rounding
+step introduces an error of at most $S/2$ for values inside the representable range,
+while values outside it are clipped.
+
+A quantiser is asymmetric, or affine, when $Z$ can take any value, and symmetric when
+$Z = 0$~\cite{krishnamoorthi2018whitepaper}. A symmetric quantiser simplifies the
+arithmetic, because the zero-point terms disappear from every product
+(Section~\ref{sec:requant-theory}). This thesis uses symmetric quantisation throughout,
+so that Equation~\eqref{eq:affine} reduces to $r = S \cdot q$.
+
+The scale is chosen from the range of values that a tensor takes. For a symmetric 8-bit
+quantiser that covers the range $[-r_{\max}, r_{\max}]$,
+\begin{equation}
+  S = \frac{r_{\max}}{127}
+  \label{eq:scale}
+\end{equation}
+For weights, $r_{\max}$ is known as soon as training is complete. For activations, it
+depends on the input image, and it is estimated before deployment by running a set of
+representative images through the network and recording the range of values that each
+activation tensor takes, a process called calibration~\cite{krishnamoorthi2018whitepaper}.
+For the symmetric quantiser of Equation~\eqref{eq:scale}, this thesis takes $r_{\max}$
+as the largest absolute value observed. Quantising a network that has already been
+trained in this way is known as post-training
+quantisation~\cite{krishnamoorthi2018whitepaper}.
+
+\subsection{Per-Tensor and Per-Channel Quantisation}
 \label{sec:per-channel}
 
-\subsection{Batch Normalization Folding}
-\label{sec:bn-folding}
-% [ioffe2015batchnorm] for BN itself; folding is what produces the large
-% per-channel biases that broke ACC_W in \DD{019}. Set that up here and pay it
-% off in Section~\ref{sec:acc-bound}.
+The scale and zero-point can be shared by a whole tensor or chosen separately for parts
+of it. In per-tensor quantisation, one scale is used for the entire tensor. In
+per-channel quantisation, each convolution filter, which produces one output channel,
+receives its own scale~\cite{krishnamoorthi2018whitepaper}.
 
-\subsection{Integer-Only Inference and Requantization}
+Per-tensor quantisation of weights can fail badly when the weight ranges differ strongly
+between the filters of a layer. A single scale must then cover the filter with the
+largest range, and the filters with small ranges are represented by only a few integer
+levels. For the original MobileNet~\cite{howard2017mobilenets}, this effect is severe:
+with 8-bit per-tensor asymmetric quantisation of the weights alone, top-1 accuracy on
+ImageNet collapses to 0.1\%, whereas asymmetric per-channel quantisation recovers
+70.4\%, close to the 70.9\% of the floating-point
+model~\cite{krishnamoorthi2018whitepaper}. The variation in weight range is attributed
+to batch normalisation folding (Section~\ref{sec:bn-folding})~\cite{krishnamoorthi2018whitepaper}.
+
+Per-channel scales are applied to the weights only. Activations are quantised per
+tensor, because in Equation~\eqref{eq:conv} the products of every input channel are
+summed into a single accumulator. With one activation scale per input channel, each
+product would carry a different scale and the products could no longer be summed
+directly as integers. A per-channel weight scale, by contrast, belongs to one output
+channel and is constant over the whole sum, so it can be factored out. This combination,
+per-channel weights and per-tensor activations, is the one used in this thesis
+(Section~\ref{sec:quant-scheme}).
+
+\subsection{Batch Normalisation Folding}
+\label{sec:bn-folding}
+
+Batch normalisation (BN)~\cite{ioffe2015batchnorm} normalises the output of a
+convolution with a mean and a variance estimated during training, and then applies a
+learned scale $\gamma$ and offset $\beta$. For each output channel,
+\begin{equation}
+  y = \gamma \, \frac{x - \mu}{\sqrt{\sigma^{2} + \varepsilon}} + \beta
+  \label{eq:bn}
+\end{equation}
+where $\mu$ and $\sigma^2$ are the running mean and variance, and $\varepsilon$ is a
+small constant that prevents division by zero. MobileNetV2 applies BN after every
+convolution.
+
+At inference time, $\mu$, $\sigma^2$, $\gamma$ and $\beta$ are constants, so
+Equation~\eqref{eq:bn} is an affine function of the convolution output and can be merged
+into the preceding convolution~\cite{jacob2018quantization,krishnamoorthi2018whitepaper}.
+For a convolution without its own bias, as in MobileNetV2, the folded weights and bias
+of output channel $\mathit{oc}$ are
+\begin{equation}
+  W'[\mathit{oc}] = \frac{\gamma[\mathit{oc}]}{\sqrt{\sigma^{2}[\mathit{oc}] + \varepsilon}}
+    \, W[\mathit{oc}],
+  \qquad
+  b'[\mathit{oc}] = \beta[\mathit{oc}]
+    - \frac{\gamma[\mathit{oc}] \, \mu[\mathit{oc}]}{\sqrt{\sigma^{2}[\mathit{oc}] + \varepsilon}}
+  \label{eq:bn-fold}
+\end{equation}
+The folded layer is an ordinary convolution with a bias, as in Equation~\eqref{eq:conv},
+and BN disappears from the network before it is quantised. The accelerator therefore
+contains no batch normalisation hardware.
+
+Folding has a side effect that is important for this thesis. Equation~\eqref{eq:bn-fold}
+divides by the standard deviation of each channel, so for a channel with a small
+variance, the folded weights and bias are scaled up strongly. This is the cause of the
+variation in weight range that per-channel quantisation addresses
+(Section~\ref{sec:per-channel})~\cite{krishnamoorthi2018whitepaper}. It also affects the
+bias. After quantisation, the bias is stored as a 32-bit integer
+(Section~\ref{sec:requant-theory}), and a large folded bias becomes a large integer that
+is added to the accumulator.
+% MODEL-DEPENDENT: \thBiasMax is replayed from the export by thesis_numbers.py. On
+% 2026-12-04 it is checkpoint 1b536a3033c8's, features.9.conv.0.0 channel 80 (DD-034);
+% the new-dataset model changes it, and the sentence follows on its own.
+In the model deployed at the time of writing, the largest folded bias reaches
+\thBiasMax{} in integer units. Section~\ref{sec:acc-bound} shows why such values must be
+taken into account when the width of the accumulator is chosen.
+
+\subsection{Integer-Only Inference and Requantisation}
 \label{sec:requant-theory}
-% The fixed-point multiplier (m0, shift) and rounding. This is the single most
-% load-bearing subsection in the chapter: Section~\ref{sec:requant-lanes} implements
-% it and Chapter~\ref{chap:verification} checks it bit for bit, so the rounding rule
-% must be stated exactly, not approximately.
+
+A quantised network can be evaluated in two ways. Simulated quantisation, also called
+fake quantisation, quantises each value with Equation~\eqref{eq:quantize} and
+immediately converts it back to a real number, so that all arithmetic is still performed
+in floating point; it reproduces the quantisation error and is mainly used during
+training~\cite{jacob2018quantization,krishnamoorthi2018whitepaper}. Integer-only
+inference, in contrast, performs every operation on integers, exactly as an accelerator
+does~\cite{jacob2018quantization}. The two are not identical, because they can round
+intermediate results differently. Only the integer-only computation describes what the
+hardware actually computes, and it is therefore the reference against which the
+accelerator is verified bit for bit (Chapter~\ref{chap:verification}).
+
+Consider a convolutional layer with input scale $S_{\mathrm{in}}$, per-channel weight
+scale $S_w[\mathit{oc}]$ and output scale $S_{\mathrm{out}}$, all with zero-point 0. The
+folded bias is quantised to a 32-bit integer with scale $S_{\mathrm{in}} \cdot
+S_w[\mathit{oc}]$ and zero-point 0~\cite{jacob2018quantization}:
+\begin{equation}
+  q_b[\mathit{oc}] = \mathrm{round}\!\left( \frac{b'[\mathit{oc}]}{S_{\mathrm{in}} \,
+    S_{w}[\mathit{oc}]} \right)
+  \label{eq:bias-quant}
+\end{equation}
+Substituting $r = S \cdot q$ into Equation~\eqref{eq:conv}, every product then carries
+the same scale $S_{\mathrm{in}} \cdot S_w[\mathit{oc}]$, and the layer splits into an
+integer accumulation followed by a single rescaling:
+\begin{align}
+  \mathit{acc}[\mathit{oc}] &= q_b[\mathit{oc}]
+    + \sum_{\mathit{ic},\,\mathit{kh},\,\mathit{kw}} q_w \cdot q_{\mathrm{in}}
+    \label{eq:acc} \\
+  q_{\mathrm{out}} &\approx M[\mathit{oc}] \cdot \mathit{acc}[\mathit{oc}], \qquad
+    M[\mathit{oc}] = \frac{S_{\mathrm{in}} \, S_{w}[\mathit{oc}]}{S_{\mathrm{out}}}
+    \label{eq:multiplier}
+\end{align}
+Equation~\eqref{eq:acc} is Equation~\eqref{eq:conv} evaluated on integers: a sum of
+8-bit products and a 32-bit bias. The width that the accumulator needs in order to hold
+this sum without overflow depends on the number of terms and on the magnitude of the
+bias, and is derived in Section~\ref{sec:acc-bound}.
+
+The multiplier $M$ is a real number, but it is computed offline, so it can be applied
+with integer arithmetic. It is empirically found to lie in the interval $(0, 1)$, and
+Jacob et al.\ write it as $M = 2^{-n} M_0$ with $M_0$ in $[0.5, 1)$, storing $M_0$ as
+the 32-bit integer nearest to $2^{31} \cdot M_0$; because $M_0$ is at least 0.5, this
+representation keeps at least 30 bits of relative accuracy~\cite{jacob2018quantization}.
+In this thesis, the same fixed-point form is written as
+\begin{equation}
+  M \approx m_0 \cdot 2^{-\mathit{shift}}, \qquad 2^{30} \le m_0 < 2^{31}
+  \label{eq:fixed-point}
+\end{equation}
+where $m_0$ is a 32-bit integer and $\mathit{shift} = n + 31$ is a non-negative integer.
+Requantisation then computes the output with integer operations only:
+\begin{equation}
+  u = \bigl( \mathit{acc} \cdot m_0 + 2^{\mathit{shift} - 1} \bigr) \gg \mathit{shift}
+  \label{eq:requant-shift}
+\end{equation}
+where $\gg$ denotes an arithmetic right shift, which divides by $2^{\mathit{shift}}$ and
+rounds towards negative infinity. Adding $2^{\mathit{shift} - 1}$ before the shift turns
+this into rounding to the nearest integer, with ties rounded upwards, towards positive
+infinity: a scaled value of 2.5 rounds to 3, and a scaled value of $-2.5$ rounds to
+$-2$. This rounding rule must be reproduced exactly. A software model that rounds ties
+away from zero, for instance, would produce $-3$ instead of $-2$ in the second example,
+and would no longer match the hardware bit for bit.
+
+Finally, the result is clamped to the output range:
+\begin{equation}
+  q_{\mathrm{out}} = \mathrm{clamp}\bigl(u,\; q_{\mathrm{lo}},\; q_{\mathrm{hi}}\bigr)
+  \label{eq:clamp}
+\end{equation}
+For a layer without an activation function, $q_{\mathrm{lo}} = -128$ and
+$q_{\mathrm{hi}} = 127$. Because the zero-point is 0, the real value 0 corresponds to the
+integer 0, so ReLU becomes a clamp with $q_{\mathrm{lo}} = 0$~\cite{jacob2018quantization},
+and ReLU6 additionally lowers $q_{\mathrm{hi}}$ to the integer that represents the real
+value 6. The activation function therefore costs no extra arithmetic: it is merged into
+the clamp of the requantisation step. The final fully connected layer is the one
+exception: its logits are not clamped to the 8-bit range but requantised to 16-bit
+integers with a scale of their own (Section~\ref{sec:quant-scheme}).
+
+In summary, every convolutional layer of the quantised network is executed as an integer
+accumulation (Equation~\eqref{eq:acc}), followed by one multiplication, one shift and
+one clamp per output value (Equations~\eqref{eq:requant-shift} and~\eqref{eq:clamp}).
+Section~\ref{sec:requant-lanes} describes the hardware that implements these steps, and
+Chapter~\ref{chap:verification} verifies them bit for bit against the software model.
 
 \section{Field-Programmable Gate Arrays}
 \label{sec:fpga}

@@ -285,6 +285,13 @@
 
 % --- networks and training ------------------------------------------------
 
+% Chapter 3 (v2), checked 2026-12-04 against docs/references/MobileNetOrigPaper.pdf
+% (arXiv v4): linear layers "crucial as it prevents non-linearities from
+% destroying too much information" (p. 3); ReLU6 "because of its robustness when
+% used with low-precision computation", constant expansion "with the exception
+% of the first layer", "300 million multiply-adds and uses 3.4 million
+% parameters" (p. 4); Table 2 (p. 5) sums to 17 bottleneck blocks, although the
+% text on p. 4 says 19.
 @inproceedings{sandler2018mobilenetv2,
   author    = {Sandler, Mark and Howard, Andrew and Zhu, Menglong and
                Zhmoginov, Andrey and Chen, Liang-Chieh},
@@ -296,6 +303,10 @@
   doi       = {10.1109/CVPR.2018.00474},
 }
 
+% Chapter 3 (v2), checked 2026-12-04 against arXiv:1704.04861: the reduction
+% 1/N + 1/D_K^2 and "between 8 to 9 times less computation" (p. 3, Sec. 3.1);
+% "95% of it's computation time in 1x1 convolutions" (p. 4). It says depthwise
+% separable convolution "was originally introduced in [26]", not by MobileNet.
 @article{howard2017mobilenets,
   author  = {Howard, Andrew G. and Zhu, Menglong and Chen, Bo and
              Kalenichenko, Dmitry and Wang, Weijun and Weyand, Tobias and
@@ -306,6 +317,9 @@
   year    = {2017},
 }
 
+% Chapter 3 (v2), checked 2026-12-04 (arXiv:1512.03385, abstract): layers
+% "learning residual functions with reference to the layer inputs"; residual
+% networks "are easier to optimize".
 @inproceedings{he2016resnet,
   author    = {He, Kaiming and Zhang, Xiangyu and Ren, Shaoqing and Sun, Jian},
   title     = {Deep Residual Learning for Image Recognition},
@@ -350,6 +364,50 @@
   doi     = {10.1109/5.726791},
 }
 
+% Chapter 3 (v2), 2026-12-04: checked through secondary sources only, which
+% quote Sec. 9.1, "Many machine learning libraries implement cross-correlation
+% but call it convolution". The book's own page did not load.
+@book{goodfellow2016deep,
+  author    = {Goodfellow, Ian and Bengio, Yoshua and Courville, Aaron},
+  title     = {Deep Learning},
+  publisher = {MIT Press},
+  address   = {Cambridge, MA},
+  year      = {2016},
+  url       = {https://www.deeplearningbook.org},
+}
+
+% Chapter 3 (v2), checked 2026-12-04 against arXiv:1603.07285: Relationship 6,
+% o = floor((i + 2p - k) / s) + 1 (Sec. 2.4, p. 15).
+@article{dumoulin2016guide,
+  author  = {Dumoulin, Vincent and Visin, Francesco},
+  title   = {A Guide to Convolution Arithmetic for Deep Learning},
+  journal = {arXiv preprint arXiv:1603.07285},
+  year    = {2016},
+}
+
+% Chapter 3 (v2), checked 2026-12-04 (arXiv:1312.4400, abstract): "global
+% average pooling over feature maps in the classification layer". The arXiv
+% page notes "for iclr2014".
+@inproceedings{lin2014nin,
+  author    = {Lin, Min and Chen, Qiang and Yan, Shuicheng},
+  title     = {Network In Network},
+  booktitle = {Proc. International Conference on Learning Representations (ICLR)},
+  year      = {2014},
+  note      = {arXiv:1312.4400},
+}
+
+% Chapter 3 (v2), checked 2026-12-04 (arXiv:1411.1792, abstract): first-layer
+% features "similar to Gabor filters and color blobs"; features "transition from
+% general to specific by the last layer"; transferred features give "a boost to
+% generalization that lingers even after fine-tuning to the target dataset".
+@inproceedings{yosinski2014transferable,
+  author    = {Yosinski, Jason and Clune, Jeff and Bengio, Yoshua and Lipson, Hod},
+  title     = {How Transferable Are Features in Deep Neural Networks?},
+  booktitle = {Advances in Neural Information Processing Systems 27 (NIPS)},
+  pages     = {3320--3328},
+  year      = {2014},
+}
+
 @inproceedings{deng2009imagenet,
   author    = {Deng, Jia and Dong, Wei and Socher, Richard and Li, Li-Jia and
                Li, Kai and Fei-Fei, Li},
@@ -373,6 +431,11 @@
 
 % --- quantization ---------------------------------------------------------
 
+% Chapter 3 (v2), checked 2026-12-04 against docs/references/1712.05877v1.pdf:
+% r = S(q - Z), Z exactly represents 0 (Sec. 2.1); M empirically in (0, 1),
+% M = 2^-n M0 with M0 in [0.5, 1), the int32 nearest 2^31 M0, "at least 30 bits
+% of relative accuracy" (Sec. 2.2); int32 bias with S_bias = S1 S2 and zero-point
+% 0, and ReLU/ReLU6 as clamps (Sec. 2.4).
 @inproceedings{jacob2018quantization,
   author    = {Jacob, Benoit and Kligys, Skirmantas and Chen, Bo and Zhu, Menglong
                and Tang, Matthew and Howard, Andrew and Adam, Hartwig and
@@ -386,6 +449,14 @@
   doi       = {10.1109/CVPR.2018.00286},
 }
 
+% Chapter 3 (v2), checked 2026-12-04 against arXiv:1806.08342: model size / 4
+% (p. 3); "Zero-point is an integer, ensuring that zero is quantized with no
+% error ... zero padding" (p. 4); calibration data (p. 10). Table 2 (p. 11),
+% weights only, MobileNet-v1: asymmetric per-layer 0.001, SYMMETRIC per-channel
+% 0.591, asymmetric per-channel 0.704, float 0.709 (MobileNet-v2: 0.001 / 0.698 /
+% 0.698 / 0.719). Per-layer drops are "primarily due to batch normalization,
+% which causes extreme variation in dynamic range across convolution kernels"
+% (p. 13).
 @article{krishnamoorthi2018whitepaper,
   author  = {Krishnamoorthi, Raghuraman},
   title   = {Quantizing Deep Convolutional Networks for Efficient Inference:
