@@ -732,6 +732,29 @@
   year      = {1999},
 }
 
+% Chapter 3 (v2), Section 3.4, checked 2026-12-06 against the authors' PDF
+% (eecg.utoronto.ca/~vaughn/papers/casm2021_arch_survey.pdf), magazine pages:
+% blocks + routing, SRAM configuration cells, the bitstream (p. 4); an unused
+% hard block's "silicon area is wasted" (p. 7); a K-LUT stores its truth table,
+% 2^K values (p. 8); BLE = K-LUT + output register, clustered into logic blocks
+% with local interconnect (p. 9); a second FF per BLE since fracturable LUTs
+% (p. 10); routing "commonly accounts for over 50% of both the fabric area and
+% the critical path delay of applications", wire segments + switches (p. 12);
+% RAM from registers and LUTs "over 100x less dense than an (ASIC-style) SRAM
+% block", columns of BRAMs (p. 16); multiplier columns beside BRAM columns
+% (p. 21); "hard block columns such as DSPs" (p. 25); DSP48E2: 27x18 multiplier,
+% fourth ALU input (p. 23).
+@article{boutros2021fpga,
+  author  = {Boutros, Andrew and Betz, Vaughn},
+  title   = {{FPGA} Architecture: Principles and Progression},
+  journal = {IEEE Circuits and Systems Magazine},
+  volume  = {21},
+  number  = {2},
+  pages   = {4--29},
+  year    = {2021},
+  doi     = {10.1109/MCAS.2021.3071607},
+}
+
 @misc{ieee2001verilog,
   title        = {{IEEE} Standard {Verilog} Hardware Description Language},
   howpublished = {IEEE Std 1364-2001},
@@ -753,6 +776,20 @@
 }
 
 % --- vendor documentation -------------------------------------------------
+
+% Chapter 3 (v2), Section 3.4.1, checked 2026-12-06 on docs.amd.com (v1.6,
+% 2025-01-22; it covers UltraScale and UltraScale+). CLB Overview: "Each
+% UltraScale architecture CLB contains one slice", "eight 6-input LUTs and
+% sixteen flip-flops", SLICEM LUTs as distributed RAM or SRL32. Look-Up Table:
+% one 6-input function or two 5-input functions with common inputs. Carry Logic:
+% "a height of eight bits per CLB slice", for addition and subtraction.
+@misc{xilinx_ug574,
+  title        = {{UltraScale} Architecture Configurable Logic Block User Guide},
+  howpublished = {UG574 (v1.6)},
+  organization = {Advanced Micro Devices, Inc.},
+  year         = {2025},
+  month        = jan,
+}
 
 @misc{xilinx_ug579,
   title        = {{UltraScale} Architecture {DSP} Slice User Guide},
@@ -778,10 +815,17 @@
   organization = {Xilinx, Inc.},
 }
 
+% Checked 2026-12-06 against the PDF of v1.11.1 (2025-03-18). Chapter 1: the PS
+% and the PL "in a single device" (p. 1). Section 3.4.1: Table 5, "EV Device
+% Feature Summary" (p. 8), ZU7EV: 230,400 CLB LUTs, 460,800 CLB flip-flops,
+% 312 block RAMs, 96 UltraRAMs, 1,728 DSP slices. The same totals are DEVICE in
+% scripts/thesis_numbers.py and the Available column of the Vivado reports.
 @misc{xilinx_ds891,
   title        = {{Zynq UltraScale+ MPSoC} Data Sheet: Overview},
-  howpublished = {DS891},
-  organization = {Xilinx, Inc.},
+  howpublished = {DS891 (v1.11.1)},
+  organization = {Advanced Micro Devices, Inc.},
+  year         = {2025},
+  month        = mar,
 }
 
 @misc{xilinx_pg021,

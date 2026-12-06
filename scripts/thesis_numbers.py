@@ -41,6 +41,8 @@ ACCURACY = os.path.join(ROOT, "software", "runs", "mobilenetv2_grape_leafsplit_t
 
 # Device totals for the XCZU7EV-ffvc1156-2-e, so utilisation percentages are
 # derived here rather than trusted from whichever report happened to be open.
+# Source: DS891 v1.11.1, Table 5 (ZU7EV); the Available column of every Vivado
+# utilisation report agrees. Chapter 3 quotes them as \th<Key>Device.
 DEVICE = {
     "LUT": 230400,
     "FF": 460800,
@@ -294,6 +296,17 @@ def array_macros(lines):
     lines.append("")
 
 
+def device_macros(lines):
+    """The device totals the utilisation percentages are taken against.
+
+    Named like the run macros (\\thLutBoard), with Device as the suffix.
+    """
+    lines.append("% --- the XCZU7EV's resources (DS891 Table 5), the DEVICE table above ---")
+    for key, value in DEVICE.items():
+        emit(lines, key.title() + "Device", "{:,}".format(value).replace(",", r"\,"))
+    lines.append("")
+
+
 # The MobileNetV2 table of Chapter 3: one row per line of the paper's Table 2.
 # features.N belongs to the row whose tuple holds N.
 TABLE_ROWS = [("Stem", (0,)), ("SeqA", (1,)), ("SeqB", (2, 3)), ("SeqC", (4, 5, 6)),
@@ -460,6 +473,7 @@ def main():
     network_macros(lines)
     accumulator_macros(lines)
     array_macros(lines)
+    device_macros(lines)
     table_macros(lines)
     accuracy_macros(lines)
     run_macros(lines)

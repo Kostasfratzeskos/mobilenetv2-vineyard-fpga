@@ -14,8 +14,15 @@
 %          every figure of this work is a macro from scripts/thesis_numbers.py:
 %            the Table 3.2 MACs, the operation counts, the array sizes (read from
 %            accel_top.v) and \thBiasMax, which depends on the model
+% SOURCES (Section 3.4, opening and 3.4.1): the author's own text, reviewed on
+%            2026-12-06, with Boutros & Betz, UG574 v1.6 and DS891 v1.11.1
+%            checked that day (pages in references.bib). The device totals are
+%            \thLutDevice and \thFfDevice, from DEVICE in thesis_numbers.py.
+%          The author reordered 3.4.4-3.4.6 that day: HDL, then HLS, then the
+%            CAD flow and timing, because a design is described before it is
+%            implemented.
 %
-% STATUS ON 2026-12-04: Sections 3.4-3.6 below are still the outline of the
+% STATUS ON 2026-12-06: Sections 3.4.2-3.6 below are still the outline of the
 % previous draft; the author rewrites them next. Their sources:
 %          docs/controller_design.md (Greek - the roofline and the parallelism
 %            study are here; reuse the Greek text for the extended summary
@@ -601,9 +608,61 @@ Chapter~\ref{chap:verification} verifies them bit for bit against the software m
 \section{Field-Programmable Gate Arrays}
 \label{sec:fpga}
 
+A field-programmable gate array (FPGA) is an integrated circuit whose function is not
+fixed at manufacture: a new circuit is implemented by loading a new configuration, called
+a bitstream, into the device~\cite{boutros2021fpga}. An FPGA does not itself execute a
+program, as a processor does: it is configured to become the circuit, so that an
+accelerator can be built with exactly the datapath and memory organisation that its
+workload requires. This section introduces the FPGA resources on which the accelerator of
+this thesis relies: the general architecture of the programmable logic
+(Section~\ref{sec:fpga-arch}), the DSP48E2 arithmetic slices (Section~\ref{sec:dsp48})
+and the on-chip memories (Section~\ref{sec:bram-uram}). It then outlines how a design is
+described in a hardware description language (Section~\ref{sec:hdl}) or with high-level
+synthesis (Section~\ref{sec:hls}), how it is implemented and its timing analysed
+(Section~\ref{sec:cad-flow}), and closes with a comparison of FPGAs with CPUs, GPUs and
+ASICs (Section~\ref{sec:fpga-vs}).
+
 \subsection{FPGA Architecture}
 \label{sec:fpga-arch}
-% [betz1999architecture]. Brief.
+
+An FPGA consists of an array of programmable blocks, mainly logic blocks and input/output
+blocks, that are connected by programmable routing~\cite{boutros2021fpga}. The routing is
+made of wire segments and of programmable switches that connect the wires to each other
+and to the pins of the blocks~\cite{boutros2021fpga}. Both the function of the blocks and
+the state of the switches are set by static random-access memory (SRAM) configuration
+cells, so the device can be reprogrammed simply by loading a new
+bitstream~\cite{boutros2021fpga}. This flexibility has a cost: the programmable routing
+commonly accounts for more than half of both the fabric area and the critical-path delay
+of an application~\cite{boutros2021fpga}.
+
+The fundamental logic element is the look-up table (LUT). A $K$-input LUT stores the truth
+table of a function in $2^K$ configuration cells and uses its $K$ inputs to select one of
+them, so it can implement any Boolean function of $K$ inputs~\cite{boutros2021fpga}. Each
+LUT is paired with one or more flip-flops that can register its output, and several such
+LUT--flip-flop elements are grouped into a logic block with fast local
+interconnect~\cite{boutros2021fpga}.
+
+In the AMD UltraScale+ architecture, to which the Zynq UltraScale+ MPSoC of this thesis
+belongs, the logic block is called a configurable logic block (CLB). Each CLB contains one
+slice with eight six-input LUTs and sixteen flip-flops~\cite{xilinx_ug574}. Each LUT can
+implement either one function of six inputs or two functions of five shared inputs, and an
+8-bit carry chain in every CLB speeds up arithmetic such as addition~\cite{xilinx_ug574}.
+In some slices, called SLICEM, the LUTs can also be used as distributed RAM or as 32-bit
+shift registers~\cite{xilinx_ug574}. The XCZU7EV device used in this thesis contains
+\thLutDevice{} LUTs and \thFfDevice{} flip-flops~\cite{xilinx_ds891}; these are the units
+in which the logic utilisation of the accelerator is reported in the following chapters.
+
+Logic built from LUTs is flexible, but it is inefficient for functions that are both
+common and regular, such as multiplication and large memories. Modern FPGAs therefore also
+contain hard blocks: fixed-function circuits that are arranged in columns among the logic
+blocks~\cite{boutros2021fpga}. A large memory built from LUTs and registers, for example,
+is more than 100 times less dense than a dedicated SRAM block~\cite{boutros2021fpga}. The
+price of this efficiency is that the silicon area of a hard block is wasted when an
+application cannot use it~\cite{boutros2021fpga}. For neural network accelerators, the
+most important hard blocks are the DSP slices, which perform multiply-accumulate
+operations, and the on-chip memories (block RAM and UltraRAM);
+Sections~\ref{sec:dsp48} and~\ref{sec:bram-uram} describe them for the device used in
+this thesis.
 
 \subsection{DSP48E2 Slices}
 \label{sec:dsp48}
@@ -615,13 +674,6 @@ Chapter~\ref{chap:verification} verifies them bit for bit against the software m
 % [xilinx_ug573]. URAM read latency is the reason 250 MHz was not reached
 % (\DD{023}); give it enough space that Section~\ref{sec:dd023} can just refer back.
 
-\subsection{FPGA CAD Flow and Timing Analysis}
-\label{sec:cad-flow}
-% [xilinx_ug901]. Define WNS, slack and Fmax here, and define how this thesis
-% computes Fmax from WNS: Fmax = 1000/(T - WNS). State the caveat that for a
-% MET constraint this is a capability and the operating clock is the
-% constrained one - Section~\ref{sec:board-impl} depends on that distinction.
-
 \subsection{Hardware Description Languages}
 \label{sec:hdl}
 % [ieee2001verilog]. Why Verilog-2001 specifically.
@@ -630,6 +682,13 @@ Chapter~\ref{chap:verification} verifies them bit for bit against the software m
 \label{sec:hls}
 % Present fairly, then say why this thesis did not use it. Section~\ref{sec:positioning}
 % and Chapter~\ref{chap:timing} carry the argument; do not repeat it here.
+
+\subsection{FPGA CAD Flow and Timing Analysis}
+\label{sec:cad-flow}
+% [xilinx_ug901]. Define WNS, slack and Fmax here, and define how this thesis
+% computes Fmax from WNS: Fmax = 1000/(T - WNS). State the caveat that for a
+% MET constraint this is a capability and the operating clock is the
+% constrained one - Section~\ref{sec:board-impl} depends on that distinction.
 
 \subsection{Comparison of FPGAs with CPUs, GPUs and ASICs}
 \label{sec:fpga-vs}

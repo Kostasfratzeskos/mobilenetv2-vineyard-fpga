@@ -31,6 +31,15 @@
 % text.
 \input{manual_numbers}
 
+% --- hyphenation ----------------------------------------------------------
+% Product names that must not be broken across lines (TeX printed "MP-SoC").
+\babelhyphenation[english]{MPSoC MPSoCs}
+% Unbreakable names leave some paragraphs with no acceptable line breaks, and
+% TeX then lets a line run into the margin. The emergency stretch is a third
+% pass that TeX runs only for such paragraphs; every other paragraph is set
+% exactly as before.
+\setlength{\emergencystretch}{1em}
+
 % --- shorthands -----------------------------------------------------------
 \newcommand{\DD}[1]{DD-#1}          % \DD{019} -> DD-019
 \newcommand{\file}[1]{\texttt{#1}}  % a path or an identifier
