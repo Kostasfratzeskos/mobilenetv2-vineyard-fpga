@@ -322,6 +322,15 @@
 % buffer's depth and the DDR image DD-032 defines.
 \newcommand{\thImgBytes}{150\,528}
 \newcommand{\thImgKiB}{147}
+%
+% [MEASURED] DD-018, run 1 (lab notebook 2026-09-13, "first synthesis"):
+% accel_top synthesised out of context with every mapping left to the tool.
+% Vivado put the activation pool in block RAM: 560 tiles of the device's 312
+% (179.49%, does not fit), with 0 of the 96 URAMs used. Run 2 added
+% ram_style = "ultra" on act_buffer's memory (and use_dsp) and fit. Run 1's
+% reports were not kept (build/synth has been overwritten since), so the
+% number lives here and not in scripts/thesis_numbers.py.
+\newcommand{\thBramRunOne}{560}
 
 % --- the control unit (T-1, T-2, DD-017) ----------------------------------
 % [DERIVED] scripts/gen_program.py's own summary, reproduced 2026-10-15:

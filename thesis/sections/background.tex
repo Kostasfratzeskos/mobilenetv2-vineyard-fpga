@@ -29,8 +29,19 @@
 %            multiply at 2 DSPs, measured), DD-020 (asynchronous resets kept
 %            registers out of the DSPs) and DD-021 (the use_dsp variants).
 %            Macros: \thDspDevice, \thAccW.
+% SOURCES (Section 3.4.3): the author's own text, reviewed on 2026-12-11, with
+%            UG573 v1.14, UG949 2026.2, UG574 v1.6, DS891 v1.11.1 and DS925
+%            v1.30 checked that day (pages in references.bib). The design's
+%            side is DD-007 (activations on chip), DD-018 run 1 (left to the
+%            tool, the activation pool went to block RAM and did not fit),
+%            DD-023 and the lab notebook of 2026-09-26 (the URAM cascade is the
+%            limiter out of context; in context it is the weight DMA's path),
+%            act_buffer.v (ram_style "ultra") and img_buffer.v ("block").
+%            Macros: \thBramDevice, \thUramDevice, \thBramRunOne (manual,
+%            DD-018), and \thUramPathTiles and \thClkTarget, which
+%            thesis_numbers.py reads from the timing reports.
 %
-% STATUS ON 2026-12-11: Sections 3.4.3-3.6 below are still the outline of the
+% STATUS ON 2026-12-11: Sections 3.4.4-3.6 below are still the outline of the
 % previous draft; the author rewrites them next. Their sources:
 %          docs/controller_design.md (Greek - the roofline and the parallelism
 %            study are here; reuse the Greek text for the extended summary
@@ -743,8 +754,54 @@ the number of slices that results.
 
 \subsection{Block RAM and UltraRAM}
 \label{sec:bram-uram}
-% [xilinx_ug573]. URAM read latency is the reason 250 MHz was not reached
-% (\DD{023}); give it enough space that Section~\ref{sec:dd023} can just refer back.
+
+Small memories can be built from LUTs as distributed RAM (Section~\ref{sec:fpga-arch}), but
+larger ones are better placed in dedicated memory blocks, of which the UltraScale+
+architecture provides two kinds: block RAM and UltraRAM~\cite{xilinx_ug573}. Each block has
+its own ports, so an accelerator can access many blocks in the same clock cycle. The XCZU7EV
+contains \thBramDevice{} block RAMs with 11.0~Mb in total and \thUramDevice{} UltraRAMs
+with 27.0~Mb in total~\cite{xilinx_ds891}. In the accelerator of this thesis, UltraRAM keeps
+the activations between layers, so that they never leave the chip, and block RAM holds the
+input image and other buffers (Section~\ref{sec:memory}).
+
+A block RAM stores 36~Kb and can also be used as two independent 18~Kb
+memories~\cite{xilinx_ug573}. In true dual-port mode, its two ports are completely
+independent, each with its own clock, and share only the stored data, so two accesses can
+take place in every clock cycle~\cite{xilinx_ug573}. Its aspect ratio is configurable: a
+36~Kb block can be organised as anything from $32\mathrm{K} \times 1$ to
+$1\mathrm{K} \times 36$ bits, or as $512 \times 72$ bits when one port only writes and the
+other only reads~\cite{xilinx_ug573}. Reads, like writes, are synchronous: the data appear
+after a clock edge, not as soon as the address changes, as they do in distributed
+RAM~\cite{xilinx_ug574}. An optional output register is recommended for a higher clock
+rate, at the cost of one more cycle of read latency~\cite{xilinx_ug573}. Wider memories are
+built from several blocks side by side, and deeper ones by cascading the outputs of
+adjacent blocks~\cite{xilinx_ug573}.
+
+An UltraRAM is organised as 4K words of 72 bits, or 288~Kb, eight times the capacity of a
+block RAM, but it is less flexible. Its organisation is fixed, and its two ports share a
+single clock~\cite{xilinx_ug949,xilinx_ug573}. Each port performs one read or one write per
+cycle~\cite{xilinx_ug573}. Larger memories are built from several UltraRAMs: blocks side by
+side widen the word, and blocks cascaded vertically in a column make the memory
+deeper~\cite{xilinx_ug573}. Vivado maps a memory described in the RTL to UltraRAM when its
+\file{ram\_style} attribute is set to \file{"ultra"}~\cite{xilinx_ug949}. Left to choose by
+itself, Vivado placed the activation buffer of this accelerator in block RAM, and the
+design needed \thBramRunOne{} block RAMs, against \thBramDevice{} on the device
+(Section~\ref{sec:first-synth}).
+
+The cascade is where UltraRAM trades clock frequency against read latency. An UltraRAM
+cascade passes the address and the control signals from block to block as well as the
+data~\cite{xilinx_ug573}, so, unless the cascade is pipelined, a read from a tall column
+crosses several blocks within one clock period. To keep the clock frequency high, AMD
+recommends adding pipeline registers to the cascade chain; Vivado places them inside the
+UltraRAMs when the RTL describes a longer read latency, and each one adds a cycle to every
+read~\cite{xilinx_ug949}. By default, Vivado cascades at most eight UltraRAMs in a column,
+a threshold that the \file{CASCADE\_HEIGHT} attribute can change; a deeper memory continues
+in a further column, joined to the first through the general logic~\cite{xilinx_ug949}. A
+single UltraRAM is fast: for the $-2$ speed grade at \SI{0.85}{\volt}, it can be clocked at
+up to \MHz{600} with its output register and up to \MHz{500} without
+it~\cite{xilinx_ds925}. Section~\ref{sec:dd023} shows that a read through an unpipelined
+cascade of \thUramPathTiles{} UltraRAMs in the activation buffer is the path that kept the
+accelerator of this thesis, implemented on its own, below \MHz{\thClkTarget}.
 
 \subsection{Hardware Description Languages}
 \label{sec:hdl}

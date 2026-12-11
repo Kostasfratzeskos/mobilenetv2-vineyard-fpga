@@ -459,6 +459,78 @@ def run_macros(lines):
         lines.append("")
 
 
+# DD-023: the out-of-context runs whose worst path starts in act_buffer's URAM
+# cascade, which is every OOC run from Phase 2d on. The board run is not in the
+# list: in context its worst path is the weight DMA's (lab notebook, 2026-09-26).
+URAM_PATH_RUNS = ["impl_p2d_4p000", "impl_p3_4p000", "impl_p4a_4p000",
+                  "impl_accel_top_img_4p000", "impl_accel_sys_img_4p000",
+                  "impl_accel_axi_img_4p000"]
+
+SMALL_NUMBERS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight",
+                 "nine", "ten"]
+
+
+def worst_path_uram_tiles(run_dir):
+    """Distinct URAM288 sites on the worst setup path of timing_paths.rpt."""
+    rpt = os.path.join(run_dir, "timing_paths.rpt")
+    if not os.path.exists(rpt):
+        return None
+    with open(rpt, encoding="utf-8", errors="replace") as fh:
+        paths = re.split(r"\n(?=Slack)", fh.read())
+    worst = next((p for p in paths if p.startswith("Slack")), None)
+    if worst is None:
+        return None
+    return len(set(re.findall(r"URAM288_X\d+Y\d+", worst)))
+
+
+def target_macros(lines):
+    """The out-of-context clock target, and DD-023's URAM cascade.
+
+    ClkTarget: every run of the timing-closure campaign (all of RUNS but the
+    in-context board run) is constrained at one period. If they ever disagree,
+    there is no single target, and the macro is withheld with a WARNING.
+    UramPathTiles: the URAM288 tiles that the worst path of each run in
+    URAM_PATH_RUNS crosses, withheld with a WARNING unless all agree. It is
+    spelled out, because Chapter 3 sets it beside the tool's default cascade
+    height, which the prose writes as "eight".
+    """
+    lines.append("% --- the OOC clock target, and DD-023's URAM cascade on the worst path ---")
+    periods = set()
+    for dirname, suffix, _ in RUNS:
+        run_dir = os.path.join(ROOT, "build", dirname)
+        if suffix != "Board" and os.path.isdir(run_dir):
+            period = parse_period(run_dir)
+            if period is not None:
+                periods.add(period)
+    if len(periods) == 1:
+        emit(lines, "ClkTarget", "{:.0f}".format(1000.0 / periods.pop()),
+             "MHz, the out-of-context target every timing-closure run is constrained at")
+    elif periods:
+        lines.append("%% WARNING: the OOC runs have periods %s - \\thClkTarget not defined"
+                     % sorted(periods))
+    else:
+        lines.append("% no OOC run found in build/ - \\thClkTarget not defined")
+
+    counts = {}
+    for dirname in URAM_PATH_RUNS:
+        run_dir = os.path.join(ROOT, "build", dirname)
+        if os.path.isdir(run_dir):
+            tiles = worst_path_uram_tiles(run_dir)
+            if tiles is not None:
+                counts[dirname] = tiles
+    values = set(counts.values())
+    if len(values) == 1 and 0 < min(values) < len(SMALL_NUMBERS):
+        emit(lines, "UramPathTiles", SMALL_NUMBERS[min(values)],
+             "URAM288 tiles on the worst path of %d OOC runs (%s), DD-023"
+             % (len(counts), ", ".join(sorted(counts))))
+    elif counts:
+        lines.append("%% WARNING: worst-path URAM288 tiles per run %s - \\thUramPathTiles not defined"
+                     % counts)
+    else:
+        lines.append("% no timing_paths.rpt found in build/ - \\thUramPathTiles not defined")
+    lines.append("")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--stdout", action="store_true", help="print instead of writing")
@@ -478,6 +550,7 @@ def main():
     table_macros(lines)
     accuracy_macros(lines)
     run_macros(lines)
+    target_macros(lines)
 
     text = "\n".join(lines) + "\n"
     if args.stdout:

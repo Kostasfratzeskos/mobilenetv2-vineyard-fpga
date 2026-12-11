@@ -783,6 +783,9 @@
 % sixteen flip-flops", SLICEM LUTs as distributed RAM or SRL32. Look-Up Table:
 % one 6-input function or two 5-input functions with common inputs. Carry Logic:
 % "a height of eight bits per CLB slice", for addition and subtraction.
+% Section 3.4.3, checked 2026-12-11: Distributed RAM Summary, "Read operations
+% are asynchronous"; Asynchronous Read Operation, the data of a new address are
+% on the output "after the time delay to access the LUT".
 @misc{xilinx_ug574,
   title        = {{UltraScale} Architecture Configurable Logic Block User Guide},
   howpublished = {UG574 (v1.6)},
@@ -810,10 +813,13 @@
 }
 
 % Chapter 3 (v2), Section 3.4.2, checked 2026-12-11 on docs.amd.com (v1.30,
-% 2026-07-09). DSP48 Slice Switching Characteristics, speed grade -2 at
-% VCCINT = 0.85 V: FMAX (all registers used) 775 MHz, FMAX_NOPIPELINEREG
-% (without MREG, ADREG) 410 MHz. Available Speed Grades and Operating Voltages:
-% -2E runs at VCCINT = 0.85 V; the board's part is xczu7ev-ffvc1156-2-e.
+% 2026-07-09). DSP48 Slice Switching Characteristics (Table 83, p. 68), speed
+% grade -2 at VCCINT = 0.85 V: FMAX (all registers used) 775 MHz,
+% FMAX_NOPIPELINEREG (without MREG, ADREG) 410 MHz. Available Speed Grades and
+% Operating Voltages: -2E runs at VCCINT = 0.85 V; the board's part is
+% xczu7ev-ffvc1156-2-e. Section 3.4.3, the same day, against the PDF: UltraRAM
+% Switching Characteristics (Table 81, p. 67), -2 at 0.85 V: FMAX 600 MHz with
+% OREG_B = True, FMAX_NOPIPELINE 500 MHz with OREG_B = False and no ECC.
 @misc{xilinx_ds925,
   title        = {{Zynq UltraScale+ MPSoC} Data Sheet: {DC} and {AC} Switching
                   Characteristics},
@@ -823,10 +829,27 @@
   month        = jul,
 }
 
+% Chapter 3 (v2), Section 3.4.3, checked 2026-12-11 against the PDF of v1.14
+% (2025-11-18) from docs.amd.com. Block RAM: 36 Kb, or two independent 18 Kb
+% RAMs; true dual-port widths 32K x 1 to 1K x 36, simple dual-port 512 x 72;
+% the two ports are "symmetrical and totally independent, sharing only the
+% stored data"; write and read are synchronous (p. 5). The output register:
+% "Using the register mode is strongly recommended. This allows a higher clock
+% rate. However, it adds a clock cycle latency of one"; the outputs of adjacent
+% block RAMs cascade to build larger ones (p. 6). Each port has its own address,
+% data, clock, clock enable and write enable (p. 9). UltraRAM: 288 Kb as
+% 4K x 72, "eight times the capacity of a block RAM", one read or one write per
+% port per cycle, and "both ports share a single clock input" (p. 89); one to
+% four cycles of read latency, optional pipeline flip-flops on the cascade paths
+% (p. 90); "UltraRAM cascades data, address, and control signals, and not only
+% the data lines" (p. 91); the cascade registers are enabled "depending on the
+% maximum frequency and latency requirements of the design" (p. 112).
 @misc{xilinx_ug573,
   title        = {{UltraScale} Architecture Memory Resources User Guide},
-  howpublished = {UG573},
-  organization = {Xilinx, Inc.},
+  howpublished = {UG573 (v1.14)},
+  organization = {Advanced Micro Devices, Inc.},
+  year         = {2025},
+  month        = nov,
 }
 
 @misc{xilinx_ug1085,
@@ -846,6 +869,8 @@
 % Feature Summary" (p. 8), ZU7EV: 230,400 CLB LUTs, 460,800 CLB flip-flops,
 % 312 block RAMs, 96 UltraRAMs, 1,728 DSP slices. The same totals are DEVICE in
 % scripts/thesis_numbers.py and the Available column of the Vivado reports.
+% Section 3.4.3 (checked 2026-12-11): the same table gives 11.0 Mb of block RAM
+% and 27.0 Mb of UltraRAM.
 @misc{xilinx_ds891,
   title        = {{Zynq UltraScale+ MPSoC} Data Sheet: Overview},
   howpublished = {DS891 (v1.11.1)},
@@ -916,6 +941,16 @@
 % resets described at the input or output of a multiplier might result in
 % registers placed in the slices rather than the DSP block". DD-020 measured
 % exactly this in the design (10,940 DPIR-2 warnings).
+% Section 3.4.3, checked 2026-12-11 against the 2026.2 PDF, Mapping Memories
+% to UltraRAM Blocks (pp. 66-68): "UltraRAM is a 4Kx72 memory block with two
+% ports using a single clock"; synthesis infers UltraRAM from
+% ram_style = "ultra"; a matrix "can be created with single or multiple
+% columns based on the depth"; "The current default threshold for UltraRAM
+% column height is 8 and it can be controlled with the attribute
+% CASCADE_HEIGHT"; more than one column needs "some fabric logic for connecting
+% the columns", and extra pipelining "is controlled by increasing the read
+% latency. The Vivado tools automatically pack these registers into UltraRAM";
+% "more pipelining registers should be added to the cascade chain".
 @misc{xilinx_ug949,
   title        = {{UltraFast} Design Methodology Guide for {FPGAs} and {SoCs}},
   howpublished = {UG949 (v2026.2)},
