@@ -21,8 +21,16 @@
 %          The author reordered 3.4.4-3.4.6 that day: HDL, then HLS, then the
 %            CAD flow and timing, because a design is described before it is
 %            implemented.
+% SOURCES (Section 3.4.2): the author's own text, reviewed on 2026-12-11, with
+%            UG579 v1.11, DS925 v1.30, UG949 2026.2, UG901 (USE_DSP, verbatim
+%            in v2022.2) and WP486 v1.0.1 checked that day (pages in
+%            references.bib). The design's side is DD-018 (no int8 packing:
+%            512 + 144 + 216 DSPs), DD-019 (ACC_W <= 27 keeps the requantize
+%            multiply at 2 DSPs, measured), DD-020 (asynchronous resets kept
+%            registers out of the DSPs) and DD-021 (the use_dsp variants).
+%            Macros: \thDspDevice, \thAccW.
 %
-% STATUS ON 2026-12-06: Sections 3.4.2-3.6 below are still the outline of the
+% STATUS ON 2026-12-11: Sections 3.4.3-3.6 below are still the outline of the
 % previous draft; the author rewrites them next. Their sources:
 %          docs/controller_design.md (Greek - the roofline and the parallelism
 %            study are here; reuse the Greek text for the extended summary
@@ -666,8 +674,72 @@ this thesis.
 
 \subsection{DSP48E2 Slices}
 \label{sec:dsp48}
-% [xilinx_ug579]. The internal pipeline registers matter to Chapter~\ref{chap:timing}
-% and the int8 packing question matters to \DD{021} - cover both, skip the rest.
+
+In the UltraScale+ architecture, the DSP slice is called DSP48E2. It consists of a 27-bit
+pre-adder, a $27 \times 18$-bit multiplier with two's-complement operands and a 48-bit
+arithmetic logic unit (ALU) that can add, subtract, accumulate or perform logic
+operations~\cite{xilinx_ug579}. When the ALU adds each new product to the value held in the
+slice's output register, one DSP slice performs one multiply-accumulate (MAC) operation per
+clock cycle~\cite{xilinx_ug579}: the operation in the innermost loop of
+Algorithm~\ref{alg:conv}. The slices are stacked in columns, and cascade paths connect each
+slice to its neighbour in the same column, so that a partial result can pass directly from
+one slice to the next~\cite{xilinx_ug579}. The XCZU7EV device contains \thDspDevice{}
+DSP48E2 slices~\cite{xilinx_ds891}.
+
+Each stage of the DSP slice can be registered. Optional registers are provided on the
+multiplier inputs A and B (up to two stages each), on the ALU input C and the pre-adder
+input D, after the pre-adder (AD), after the multiplier (M) and on the output (P), each with
+its own clock enable and a synchronous reset~\cite{xilinx_ug579}. The registers trade
+latency for clock frequency: every register that is enabled adds one clock cycle to the path
+through the slice, and at least three are needed for a multiplication or a
+multiply-accumulate to run at full speed~\cite{xilinx_ug579}. The switching characteristics
+of the device quantify the effect: for the $-2$ speed grade of the XCZU7EV used in this
+thesis, at its \SI{0.85}{\volt} core voltage, a slice with all its registers in use can be
+clocked at up to \MHz{775}, but only at up to \MHz{410} without the M and AD
+registers~\cite{xilinx_ds925}. These limits apply to the slice alone. A path that also
+crosses the general routing, or several slices in cascade, adds their delays, and only the
+timing analysis of the complete design (Section~\ref{sec:cad-flow}) shows whether such a
+path fits in one clock period.
+
+In practice, DSP slices and their registers are rarely instantiated by hand. The synthesis
+tool itself decides which multiplications to implement in DSP slices, and the
+\file{use\_dsp} attribute overrides that decision for a given operation, forcing it into a
+DSP slice or into the general logic~\cite{xilinx_ug901}. When the RTL describes registers
+before and after a multiplication, the tool can also place them inside the DSP slice, and
+AMD recommends describing any logic intended for the DSP slice fully pipelined, so that all
+of its internal stages are used~\cite{xilinx_ug949}. One condition is easy to miss: the DSP
+slice supports only synchronous resets, so a register with an asynchronous reset at a
+multiplier's input or output stays in the general logic instead of being absorbed into the
+slice~\cite{xilinx_ug949}. Section~\ref{sec:sync-reset} shows that, in the accelerator of
+this thesis, this condition decided whether pipelining the multiply-accumulate trees could
+improve the timing at all.
+
+Products wider than $27 \times 18$ bits need several DSP slices. The partial products are
+added through the cascade, which can shift the result of one slice right by 17 bits before
+it is added in the next~\cite{xilinx_ug579}. This is where the width of the accumulator
+becomes a cost. The requantisation of Equation~\eqref{eq:requant-shift} multiplies the
+accumulator $\mathit{acc}$ by the 32-bit integer $m_0$. If $\mathit{acc}$ has at most 27
+bits, it fits the 27-bit multiplier input and only $m_0$ must be split, so each
+requantisation takes two DSP slices; from 28 bits upwards, both operands must be split and
+the cost doubles to four. The \thAccW-bit accumulator of this design
+(Section~\ref{sec:acc-bound}) stays within the cheaper case.
+
+Width also matters in the opposite direction. For int8 inference, the DSP slice is much
+wider than one multiplication needs: the product of two 8-bit operands fits in 16 bits,
+while the multiplier produces a 45-bit product. Fu et al.~\cite{xilinx_wp486} show how two
+int8 multiplications that share one operand can be computed in a single DSP48E2. Two 8-bit
+activations, $a$ and $b$, are packed into the 27-bit input through the pre-adder, with $a$
+shifted left by 18 bits, and the packed value is multiplied by the shared 8-bit weight $c$.
+The 45-bit result then holds the product $ac$ in its upper bits and $bc$ in its lower
+bits~\cite{xilinx_wp486}. The products can also be accumulated in this packed form, but only
+two bits of headroom separate the lower sum from the upper one, so no more than seven packed
+products can be accumulated before an additional slice is needed~\cite{xilinx_wp486}. With
+one extra slice for every seven, this scheme computes 14 int8 MACs with eight slices, that
+is, 1.75 MACs per slice instead of one~\cite{xilinx_wp486}. The price is that the two
+multiplications must share an operand, the accumulation chains are short and the two sums
+must be separated at the end. The accelerator of this thesis does not use this technique: it
+maps one int8 multiplication to one DSP slice, and Section~\ref{sec:pipeline-mac} discusses
+the number of slices that results.
 
 \subsection{Block RAM and UltraRAM}
 \label{sec:bram-uram}

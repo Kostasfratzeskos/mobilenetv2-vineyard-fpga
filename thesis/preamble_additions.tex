@@ -40,6 +40,11 @@
 % exactly as before.
 \setlength{\emergencystretch}{1em}
 
+% --- numbering ------------------------------------------------------------
+% Algorithms are numbered within their chapter (Algorithm 3.1), like figures,
+% tables and equations; the template numbers them through the whole document.
+\counterwithin{algorithm}{chapter}
+
 % --- shorthands -----------------------------------------------------------
 \newcommand{\DD}[1]{DD-#1}          % \DD{019} -> DD-019
 \newcommand{\file}[1]{\texttt{#1}}  % a path or an identifier

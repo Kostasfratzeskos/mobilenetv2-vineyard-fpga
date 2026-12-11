@@ -791,10 +791,36 @@
   month        = jan,
 }
 
+% Chapter 3 (v2), Section 3.4.2, checked 2026-12-11 against the PDF of v1.11
+% (2021-08-30) in docs/references/: a 27-bit pre-adder, a 27 x 18 two's
+% complement multiplier and a 48-bit ALU that is a post-adder/subtracter,
+% accumulator or logic unit (pp. 9, 15); DSP tiles stack vertically in a DSP48E2
+% column (p. 11); "At least three pipeline registers are required for both
+% multiply and multiply-accumulate operations to run at full speed", and
+% independent clock enables and synchronous resets (p. 18); "a right wire shift
+% by 17" to build bigger multipliers, the PCOUT/PCIN cascade within one column,
+% the 45-bit product (p. 20); the Z multiplexer's P feedback (p. 30); one clock
+% enable per register, A1/A2, B1/B2, C, D, AD, M, P (pp. 52-53).
 @misc{xilinx_ug579,
   title        = {{UltraScale} Architecture {DSP} Slice User Guide},
-  howpublished = {UG579},
+  howpublished = {UG579 (v1.11)},
   organization = {Xilinx, Inc.},
+  year         = {2021},
+  month        = aug,
+}
+
+% Chapter 3 (v2), Section 3.4.2, checked 2026-12-11 on docs.amd.com (v1.30,
+% 2026-07-09). DSP48 Slice Switching Characteristics, speed grade -2 at
+% VCCINT = 0.85 V: FMAX (all registers used) 775 MHz, FMAX_NOPIPELINEREG
+% (without MREG, ADREG) 410 MHz. Available Speed Grades and Operating Voltages:
+% -2E runs at VCCINT = 0.85 V; the board's part is xczu7ev-ffvc1156-2-e.
+@misc{xilinx_ds925,
+  title        = {{Zynq UltraScale+ MPSoC} Data Sheet: {DC} and {AC} Switching
+                  Characteristics},
+  howpublished = {DS925 (v1.30)},
+  organization = {Advanced Micro Devices, Inc.},
+  year         = {2026},
+  month        = jul,
 }
 
 @misc{xilinx_ug573,
@@ -846,17 +872,56 @@
   month        = jan,
 }
 
+% Chapter 3 (v2), Section 3.4.2, checked 2026-12-11 against the PDF of v1.0.1
+% (2017-04-24) in docs/references/: two concurrent INT8 MACCs "while sharing
+% the same kernel weights" (p. 1); a and b packed into the 27-bit port through
+% the pre-adder, a left-shifted by 18 bits, times the 8-bit coefficient c; the
+% 45-bit product is ac left-shifted by 18 plus bc; "With 2-bits remaining
+% between the lower and upper product terms ... up to 7 product terms", then an
+% additional DSP slice, so "8 DSP slices here perform 7x2 INT8 multiply-add
+% operations", 1.75X (p. 4).
 @misc{xilinx_wp486,
+  author       = {Fu, Yao and Wu, Ephrem and Sirasao, Ashish and Attia, Sedny and
+                  Khan, Kamran and Wittig, Ralph},
   title        = {Deep Learning with {INT8} Optimization on {Xilinx} Devices},
-  howpublished = {White Paper WP486},
+  howpublished = {White Paper WP486 (v1.0.1)},
   organization = {Xilinx, Inc.},
   year         = {2017},
+  month        = apr,
 }
 
+% Chapter 3 (v2), Section 3.4.2, checked 2026-12-11. USE_DSP, verbatim in the
+% PDF of v2022.2 (p. 67), the version of the tools this project uses: "By
+% default, unless there are timing concerns or threshold limits, synthesis
+% attempts to infer mults, mult-add, mult-sub, and mult-accumulate type
+% structures into DSP blocks"; "The USE_DSP attribute overrides the default
+% behavior"; "The "yes" and "no" values instruct the tool to either put the
+% logic into a DSP or not", placed on signals, architectures, components,
+% entities or modules. The author checked the cited v2026.2 (2026-11-20) on
+% docs.amd.com, whose USE_DSP page carries the same section.
 @misc{xilinx_ug901,
   title        = {{Vivado} Design Suite User Guide: Synthesis},
-  howpublished = {UG901},
-  organization = {Xilinx, Inc.},
+  howpublished = {UG901 (v2026.2)},
+  organization = {Advanced Micro Devices, Inc.},
+  year         = {2026},
+  month        = nov,
+}
+
+% Chapter 3 (v2), Section 3.4.2, checked 2026-12-11 on docs.amd.com (v2026.2,
+% 2026-11-11, "Released with AMD Vivado Design Suite 2026.2 without changes from
+% 2024.2"). Coding for Optimal DSP and Arithmetic Inference: "AMD recommends
+% that you fully pipeline the code intended to map into the DSP48, so that all
+% pipeline stages are utilized"; "avoid asynchronous resets, since the DSP
+% slice only supports synchronous reset operations". Resets: "Asynchronous
+% resets described at the input or output of a multiplier might result in
+% registers placed in the slices rather than the DSP block". DD-020 measured
+% exactly this in the design (10,940 DPIR-2 warnings).
+@misc{xilinx_ug949,
+  title        = {{UltraFast} Design Methodology Guide for {FPGAs} and {SoCs}},
+  howpublished = {UG949 (v2026.2)},
+  organization = {Advanced Micro Devices, Inc.},
+  year         = {2026},
+  month        = nov,
 }
 
 % DD-035: the Linux image the live camera runs under.

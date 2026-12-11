@@ -263,6 +263,7 @@ def accumulator_macros(lines):
     emit(lines, "BiasMax", thin(big[0]),
          "the largest |folded bias| of any convolution: %s, channel %d" % (big[1], big[2]))
     if acc_w:
+        emit(lines, "AccW", acc_w, "ACC_W, the accumulator width, read from the RTL (DD-019)")
         emit(lines, "AccRange", thin(1 << (acc_w - 1)), "2^(ACC_W-1), ACC_W = %d read from the RTL" % acc_w)
         emit(lines, "AccMargin", "{:.1f}".format((1 << (acc_w - 1)) / worst[0]), "at ACC_W = %d" % acc_w)
     else:
