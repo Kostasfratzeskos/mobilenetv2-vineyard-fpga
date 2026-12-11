@@ -755,11 +755,57 @@
   doi     = {10.1109/MCAS.2021.3071607},
 }
 
+% Chapter 3 (v2), Section 3.4.4. DOI checked on Crossref 2026-12-11. DD-002
+% records why the RTL is Verilog-2001; UG901 has a "Verilog-2001 Support"
+% section listing the features Vivado synthesis accepts.
 @misc{ieee2001verilog,
   title        = {{IEEE} Standard {Verilog} Hardware Description Language},
   howpublished = {IEEE Std 1364-2001},
   organization = {IEEE},
   year         = {2001},
+  doi          = {10.1109/IEEESTD.2001.93352},
+}
+
+% Chapter 3 (v2), Section 3.4.4: the Vivado simulator supports Verilog. Cited
+% as the author checked it; the 2026.2 PDF was not opened here. The project's
+% 35 testbenches run in xsim (Vivado 2022.2) on the same Verilog-2001 source
+% that is implemented, which is the claim the text makes.
+@misc{xilinx_ug900,
+  title        = {{Vivado} Design Suite User Guide: Logic Simulation},
+  howpublished = {UG900 (v2026.2)},
+  organization = {Advanced Micro Devices, Inc.},
+  year         = {2026},
+}
+
+% Chapter 3 (v2), Section 3.4.5: HLS schedules and binds an untimed C/C++
+% description; pipeline, unroll and array-partition directives. Cited as the
+% author checked it.
+@misc{xilinx_ug1399,
+  title        = {{Vitis} High-Level Synthesis User Guide},
+  howpublished = {UG1399 (v2026.1)},
+  organization = {Advanced Micro Devices, Inc.},
+  year         = {2026},
+}
+
+% Chapter 3 (v2), Section 3.4.5. Abstract checked 2026-12-11 (Semantic
+% Scholar; Crossref gives 38(5):898-911, May 2019): "our survey spans 46 papers
+% and 118 associated applications"; "on average, the QoR of RTL flow is still
+% better"; "the average development time with HLS tools is only a third of that
+% of the RTL flow, and a designer obtains over four times as high productivity
+% with HLS"; HLS "is currently a viable option for fast prototyping and for
+% designs with short time to market". The 4.4x (performance per development
+% time) is in the body, as the author read it; the paper is closed access.
+@article{lahti2019hls,
+  author  = {Lahti, Sakari and Sj{\"o}vall, Panu and Vanne, Jarno and
+             H{\"a}m{\"a}l{\"a}inen, Timo D.},
+  title   = {Are We There Yet? {A} Study on the State of High-Level Synthesis},
+  journal = {IEEE Transactions on Computer-Aided Design of Integrated Circuits
+             and Systems},
+  volume  = {38},
+  number  = {5},
+  pages   = {898--911},
+  year    = {2019},
+  doi     = {10.1109/TCAD.2018.2834439},
 }
 
 @misc{arm_axi,

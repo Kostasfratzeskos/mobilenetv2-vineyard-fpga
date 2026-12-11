@@ -40,8 +40,19 @@
 %            Macros: \thBramDevice, \thUramDevice, \thBramRunOne (manual,
 %            DD-018), and \thUramPathTiles and \thClkTarget, which
 %            thesis_numbers.py reads from the timing reports.
+% SOURCES (Sections 3.4.4-3.4.5): the author's own text, confirmed by the
+%            author on 2026-12-11 and written in without a separate review.
+%            Checked that day: the Lahti et al. abstract (46 papers, RTL QoR
+%            still better, a third of the development time, "over four times"
+%            the productivity, fast prototyping and short time to market),
+%            UG901's Verilog-2001 Support section, and the DOIs of IEEE Std
+%            1364-2001 and Lahti et al. on Crossref. The 4.4x figure and
+%            UG900 / UG1399 are the author's reading. The reason for
+%            hand-written RTL is given in Chapter 2 (chap:related), which
+%            replaced the old draft's sec:positioning; DD-002 records the
+%            choice of Verilog-2001.
 %
-% STATUS ON 2026-12-11: Sections 3.4.4-3.6 below are still the outline of the
+% STATUS ON 2026-12-11: Sections 3.4.6-3.6 below are still the outline of the
 % previous draft; the author rewrites them next. Their sources:
 %          docs/controller_design.md (Greek - the roofline and the parallelism
 %            study are here; reuse the Greek text for the extended summary
@@ -805,12 +816,36 @@ accelerator of this thesis, implemented on its own, below \MHz{\thClkTarget}.
 
 \subsection{Hardware Description Languages}
 \label{sec:hdl}
-% [ieee2001verilog]. Why Verilog-2001 specifically.
+
+The function of an FPGA design is usually described in a hardware description language
+(HDL), such as Verilog or VHDL~\cite{boutros2021fpga}. An HDL description can be
+simulated, to check its behaviour, and synthesised into a circuit. For FPGA design it is
+normally written at the register-transfer level (RTL): it states which registers the
+circuit contains and how combinational logic computes the values that these registers take
+at the next clock edge. The accelerator of this thesis is written by hand in Verilog-2001,
+the revision of the language standardised as IEEE Std~1364-2001~\cite{ieee2001verilog}.
+Vivado supports this revision both in synthesis and in its
+simulator~\cite{xilinx_ug901,xilinx_ug900}, so the same source code is simulated and
+implemented. Section~\ref{sec:hls} contrasts this approach with high-level synthesis.
 
 \subsection{High-Level Synthesis}
 \label{sec:hls}
-% Present fairly, then say why this thesis did not use it. Section~\ref{sec:positioning}
-% and Chapter~\ref{chap:timing} carry the argument; do not repeat it here.
+
+High-level synthesis (HLS) raises the level of abstraction. The designer describes the
+function in a software language such as C or C++, and the tool translates this untimed
+description into a timed RTL design~\cite{boutros2021fpga,xilinx_ug1399}. To do so, it
+schedules the operations into clock cycles and binds each of them to a hardware resource,
+such as a DSP slice, while directives in the source code guide the result, for example to
+pipeline a loop, to unroll it so that its iterations run in parallel, or to partition an
+array across several memories~\cite{xilinx_ug1399}.
+
+Lahti et al.\ surveyed 46 studies that compared the two approaches. On average, RTL design
+still achieved a better quality of results, while HLS needed only about a third of the
+development time and gave 4.4 times as much performance per design hour, which makes it a
+viable option for fast prototyping and for designs with a short time to
+market~\cite{lahti2019hls}. This thesis does not use HLS: Chapter~\ref{chap:related}
+explains why the accelerator is written by hand at the register-transfer level, and
+Chapter~\ref{chap:timing} shows where control over individual registers mattered.
 
 \subsection{FPGA CAD Flow and Timing Analysis}
 \label{sec:cad-flow}
