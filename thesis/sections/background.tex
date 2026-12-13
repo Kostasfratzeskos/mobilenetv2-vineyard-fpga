@@ -68,8 +68,8 @@
 %            scripts/thesis_numbers.py; the out-of-context runs are
 %            scripts/synth.tcl and scripts/impl.tcl (synth_design -mode
 %            out_of_context); DD-036 (the platforms, and why the Nano has no
-%            int8 row); DD-038, on branch new-dataset (the Pi's runs of
-%            2026-12-02, power deferred).
+%            int8 row); DD-038 (the Pi's runs of 2026-12-02, power
+%            deferred; merged from branch new-dataset on 2026-12-13).
 %   TODO(COMPARISON) no power has been measured and the Nano has not run. If
 %                    that is still so at submission, the two sentences marked
 %                    in Section 3.4.7 must say that it is planned, not done.
@@ -285,7 +285,7 @@ weights are fixed, and only the forward pass, known as inference, must be execut
 each new image. The accelerator presented in this thesis performs inference only.
 
 Training a deep CNN from random initial weights requires a large labelled dataset, and
-the grape-leaf dataset used in this thesis is far smaller than those on which such
+the grape-leaf datasets used in this thesis are far smaller than those on which such
 networks are normally trained. Transfer learning addresses this limitation: a network is
 first trained on a large base dataset, typically ImageNet~\cite{deng2009imagenet}, and
 its learned weights are then reused as the starting point for the target task. This
@@ -600,8 +600,9 @@ bias. After quantisation, the bias is stored as a 32-bit integer
 (Section~\ref{sec:requant-theory}), and a large folded bias becomes a large integer that
 is added to the accumulator.
 % MODEL-DEPENDENT: \thBiasMax is replayed from the export by thesis_numbers.py. On
-% 2026-12-04 it is checkpoint 1b536a3033c8's, features.9.conv.0.0 channel 80 (DD-034);
-% the new-dataset model changes it, and the sentence follows on its own.
+% 2026-12-04 it was checkpoint 1b536a3033c8's, features.9.conv.0.0 channel 80 (DD-034).
+% Since the merge of 2026-12-13 it is 147d289792f2's (DD-037), features.8.conv.0.0
+% channel 84, and the sentence followed on its own.
 In the model deployed at the time of writing, the largest folded bias reaches
 \thBiasMax{} in integer units. Section~\ref{sec:acc-bound} shows why such values must be
 taken into account when the width of the accumulator is chosen.
@@ -954,7 +955,8 @@ operations of 8~bits or fewer can be implemented efficiently in it~\cite{boutros
 The comparison in Chapter~\ref{chap:evaluation} therefore reports energy per inference,
 not only latency (Section~\ref{sec:power}).
 
-% TODO(COMPARISON): the Pi 4 has run (latency only, DD-038); the Nano has not.
+% TODO(COMPARISON): the Pi 4 has run (accuracy and latency, no power, DD-038); the
+% Nano has not.
 % If it has not by submission, say which platforms were measured.
 The other two platforms of that comparison represent the processor-based alternatives.
 The Raspberry Pi~4 is built around a Broadcom BCM2711 system-on-chip with four 64-bit

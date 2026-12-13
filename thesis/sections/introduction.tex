@@ -6,21 +6,32 @@
 %          README.md (status)
 %          docs/design_decisions.md: DD-002 (hand-written Verilog-2001),
 %            DD-006 (bit-exact, layer by layer), DD-034 (the split by leaf
-%            behind the test images), DD-036 (one model on every platform, and
-%            the comparison with the Raspberry Pi 4 and the Jetson Nano)
+%            behind PlantVillage's test images), DD-036 (one model on every
+%            platform, and the comparison with the Raspberry Pi 4 and the
+%            Jetson Nano), DD-037 (GVLiD joins training; each dataset keeps its
+%            own test number), DD-038 (the Raspberry Pi 4's runs)
 %          docs/lab_notebook.md: 2026-10-22 (the board timing, \thBoardMs),
-%            2026-10-23 (the redeploy of the leaf-split checkpoint)
+%            2026-11-30 (GVLiD, and the model trained on both datasets),
+%            2026-12-01 (its redeploy, in simulation), 2026-12-02 (the Pi 4)
 %          generated/numbers.tex and manual_numbers.tex for every figure of
 %            this work; the figures quoted from the literature carry a \cite
+%          2026-12-13: the dataset sentences updated for DD-037, and GVLiD
+%            cited from its Mendeley Data page (references.bib)
 %
-% THE STATUS BELOW IS EXACT ON 2026-11-26, AND IT WILL MOVE:
-%   TODO(BOARD)      \thBoardMs was measured on 2026-10-22 with the previous
-%                    checkpoint (268f85f714d3). Once the redeployed model has
-%                    run on the board, re-measure, update manual_numbers.tex
-%                    and drop the sentence that names the previous checkpoint.
-%   TODO(COMPARISON) nothing of DD-036's comparison is measured yet. If it is
-%                    not measured by submission, the two sentences marked
-%                    below must say that it is planned, not done.
+% THE STATUS BELOW IS EXACT ON 2026-12-13, AND IT WILL MOVE:
+%   TODO(BOARD)      \thBoardMs was measured on 2026-10-22 with checkpoint
+%                    268f85f714d3, two checkpoints before the deployed
+%                    147d289792f2. Once the deployed model has run on the
+%                    board, re-measure, update manual_numbers.tex and drop the
+%                    sentence that names the earlier checkpoint.
+%   TODO(COMPARISON) DD-036's comparison is only partly measured. The
+%                    Raspberry Pi 4 ran on 2026-12-02 (DD-038): accuracy and
+%                    latency, with the C model bit-exact on all 936 test
+%                    images. No power has been measured on any board, and the
+%                    Jetson Nano has not run. No comparison macros exist yet.
+%                    If that is still so at submission, the two sentences
+%                    marked below must say what was measured and what is
+%                    planned.
 % ===========================================================================
 \chapter{Introduction}
 \label{chap:introduction}
@@ -121,33 +132,36 @@ camera interface reside in one compact device. Therefore, this thesis proposes
 a custom hardware accelerator for MobileNetV2, implemented on the programmable
 logic of a Zynq UltraScale+ MPSoC, for the recognition of grapevine leaf
 diseases.
-% TODO(COMPARISON): DD-036's comparison is not measured yet (see the header).
+% TODO(COMPARISON): only the Pi 4 has run, without power; the Nano has not (see
+% the header).
 To evaluate this choice, the same model is also deployed on a Raspberry Pi~4 and
 an NVIDIA Jetson Nano, and the three platforms are compared in terms of latency,
 energy efficiency and accuracy.
 
 % TODO(COMPARISON): the question below is answered only once DD-036's
-% comparison has been measured.
+% comparison is complete: energy needs the power runs, and the GPU the Nano.
 The research question of this thesis is whether a dedicated FPGA accelerator can
 classify grapevine leaf diseases faster and more energy-efficiently than
 embedded CPU and GPU platforms, while computing exactly the same result as its
 software model. To answer it, a MobileNetV2 classifier is quantised to
 \mbox{8-bit} integers, so that inference uses integer arithmetic only; the quantised model
-classifies \thAccInt\% of \thAccTestImages{} held-out test images correctly.
+classifies correctly \thAccGvInt\% of \thAccGvTestImages{} held-out field photographs and
+\thAccInt\% of \thAccTestImages{} held-out images taken under controlled conditions.
 The accelerator is written by hand in Verilog-2001, at the register-transfer
 level, and its output is verified to be bit-exact, layer by layer, against a
 software model of the same integer arithmetic. On a ZCU104 evaluation board, the
 complete system classifies one image in \SI{\thBoardMs}{\milli\second} on
 average over \thBoardRuns{} runs, including the image transfer.
-% TODO(BOARD): measured on 2026-10-22 with the previous checkpoint
-% (268f85f714d3). Re-measure with the redeployed model, then drop the next
-% sentence.
-This figure was measured with the previous checkpoint of the model.
+% TODO(BOARD): measured on 2026-10-22 with checkpoint 268f85f714d3, two before
+% the deployed 147d289792f2. Re-measure with the deployed model, then drop the
+% next sentence.
+This figure was measured with an earlier checkpoint of the model.
 
 The scope of this work is the efficient and bit-exact execution of a trained
 classifier in hardware, rather than the development of a new classification
-model. The classifier is trained on the grape-leaf images of the PlantVillage
-dataset~\cite{hughes2015plantvillage}, which were taken under controlled
-conditions~\cite{mohanty2016plantdisease}, and distinguishes four classes: black
-rot, esca, leaf blight and healthy. Its evaluation on photographs taken in a
-vineyard is left for future work.
+model. The classifier is trained on two datasets: the grape-leaf images of the
+PlantVillage dataset~\cite{hughes2015plantvillage}, which were taken under controlled
+conditions~\cite{mohanty2016plantdisease}, and the field photographs of the GVLiD
+dataset~\cite{shikalgar2026gvlid}, which were taken in vineyards. It distinguishes four
+classes: black rot, esca, leaf blight and healthy, and its accuracy is reported on the
+test images of each dataset separately.

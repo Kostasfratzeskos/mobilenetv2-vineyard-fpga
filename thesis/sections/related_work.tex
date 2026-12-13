@@ -7,10 +7,14 @@
 %            DD-006 (bit-exact, layer by layer), DD-007 (weights in DDR,
 %            activations on chip), DD-036 (the controlled comparison)
 %
-% THE STATUS BELOW IS EXACT ON 2026-11-26, AND IT WILL MOVE:
-%   TODO(COMPARISON) nothing of DD-036's comparison is measured yet. The last
-%                    sentence describes how it is designed. Once it has been
-%                    measured, state its outcome there.
+% THE STATUS BELOW IS EXACT ON 2026-12-13, AND IT WILL MOVE:
+%   TODO(COMPARISON) DD-036's comparison is only partly measured. The
+%                    Raspberry Pi 4 ran on 2026-12-02 (DD-038): accuracy and
+%                    latency, with the C model bit-exact on all 936 test
+%                    images. No power has been measured on any board, and the
+%                    Jetson Nano has not run. The last sentence describes how
+%                    the comparison is designed. Once it has been measured,
+%                    state its outcome there.
 %
 % The chapter is flat by the author's choice. Three comments in other chapters
 % still name its former sections (background.tex:107, exper_eval.tex:204,
@@ -98,7 +102,8 @@ devices, but under different conditions: in~\cite{zheng2025dist}, for example, t
 Raspberry Pi and the Jetson TX2 ran an FP16 version of the model against a 16-bit design
 on the FPGA, and the Jetson TX2 was the fastest of the three, at \SI{29}{\milli\second}
 per image.
-% TODO(COMPARISON): DD-036's comparison is not measured yet (see the header).
+% TODO(COMPARISON): only the Pi 4 has run, without power; the Nano has not (see
+% the header).
 In this thesis, the comparison is controlled: the same model, test images and
 preprocessing are used on a Raspberry Pi~4, an NVIDIA Jetson Nano and the FPGA, the
 Raspberry Pi~4 also runs the bit-exact C model of the integer arithmetic, and one power
