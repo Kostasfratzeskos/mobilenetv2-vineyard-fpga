@@ -2107,7 +2107,8 @@ argmax over the 4 int16 logits is the predicted class.
     generates those scalars (`hardware/tb/model_scalars.svh`).
   - The SD-card known answers are restaged, and `vinecam` is rebuilt for the new logit scale. The
     board re-run is the one step left.
-  - **Correction, 2026-12-13** (found while checking Section 3.4.7 of the thesis). The Decision says
+
+- **Correction, 2026-12-13** (found while checking Section 3.4.7 of the thesis). The Decision says
   that "TensorRT's int8 path needs a GPU of compute capability 6.1 or later". NVIDIA's table says
   otherwise. In the TensorRT 8.2.5 support matrix (Table 4, "Supported hardware"), 6.0 and 6.2
   (the Jetson TX2) have no INT8 either. The decision stands: the Nano's GPU is 5.3, which TensorRT
@@ -2258,6 +2259,10 @@ argmax over the 4 int16 logits is the predicted class.
   - **C model, 1 thread:** bit-exact on the four golden sets (66/66 layers each) and on every test
     image's logits, so 317/319 and 616/617. Inference 555.50 ms.
   - Throughout: `throttled 0x0`, the `performance` governor at 1800 MHz. Power not measured.
+  - **Corrected 2026-12-13:** ONNX Runtime int8's end-to-end median is **25.24 ms**, not 25.25.
+    The report gives 25.2446 ms (`latency.e2e_ms.median`), which was rounded twice. The same
+    happened to FP32's end-to-end p95 in the notebook (48.43 ms, not 48.44). See the 2026-12-02
+    entry.
 
 - 2026-12-03: the end-to-end sentence is corrected in `software/edge/bench_ort.py` (docstring
   only) and `software/edge/README.md`.

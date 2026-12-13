@@ -3149,6 +3149,12 @@ The pre-flight is on val/, the selection data. The device's test-split runs are 
 | ONNX Runtime int8, 4 threads | 318/319 = 99.69% | 616/617 = 99.84% | 21.51 / 21.61 ms | 25.25 / 25.35 ms |
 | C model int8, 1 thread | 317/319 = 99.37% | 616/617 = 99.84% | 555.50 / 556.89 ms | not measured |
 
+**Corrected 2026-12-13:** two cells of this table were rounded twice. The reports give 25.2446 ms
+for ONNX Runtime int8's end-to-end median and 48.4348 ms for FP32's end-to-end p95
+(`latency.e2e_ms`), so those cells read **25.24 ms** and **48.43 ms**, not 25.25 and 48.44. The
+reports were re-read on 2026-12-13. Every other figure in this entry matches them, the derived
+1.90× and 3.73 ms included (they were computed from the unrounded values).
+
 - **Latency:**
   - ONNX Runtime: 50 warm-up runs, then 1,000 timed runs per definition.
   - C model: 5 warm-up runs, then 500 timed runs.
@@ -3233,3 +3239,64 @@ latency: last_logits [-4780, -5173, 19928, -9334], last_logits_equal true
   It says the Pi's figure starts where the FPGA's does, and it doesn't. Done 2026-12-03.
 - Commit the four reports as `runs: ...`.
 - Power with a meter; optionally D5; then the Nano.
+
+### 2026-12-13 - The thesis branch takes the deployed model: new-dataset merged, the thesis rebuilt on 147d289792f2
+
+`new-dataset` (17513cc: GVLiD, DD-037, the redeploy, the Pi 4 and DD-038) had split from
+`thesis-writing-v2` on 2026-11-26 and was never merged back. Until today the thesis was built
+from the leaf-split model's export and printed its figures. The author merged it as aef8712
+(parents 0ff67ce and 17513cc).
+
+#### The merge
+
+- **One conflict, `docs/design_decisions.md`.** Both sides had added text after DD-036: the
+  thesis branch the TensorRT correction of 2026-12-13, `new-dataset` the DD-036 amendment and
+  DD-037/038. Both are kept. The correction's bullet had ended up indented under the Redeploy
+  note; it is top-level again, as the thesis branch had it.
+- **`scripts/thesis_numbers.py` and `thesis/manual_numbers.tex` merged without conflict.**
+- **The design is `new-dataset`'s, byte for byte.** `git diff new-dataset aef8712 -- hardware
+  software firmware` is empty, so the 35/35 testbenches of 2026-12-01 still hold. Nothing was
+  re-simulated.
+- **The thesis sources are the thesis branch's.** `git diff 0ff67ce aef8712` is empty for
+  `thesis/sections/`, `references.bib`, `main.tex` and `preamble_additions.tex`.
+
+#### The checks
+
+```
+make -C thesis numbers   -> 579 macros, no WARNING line, 13 Fmax macros (timing reports present)
+                            \thCkptSha = \thAccCkptSha = \thAccGvCkptSha = 147d289792f2
+                            \thBiasMax 473,942 (features.8.conv.0.0 ch 84)   was 8,590,995
+                            \thAccBound 6,161,553 (classifier.1, 24 bits)
+                            \thAccInt 99.84 of 617, \thAccGvInt 99.37 of 319
+make -C thesis           -> exit 0, 108 pages, no undefined reference or citation,
+                            one overfull hbox (20.2 pt, sections/template.tex: the school's)
+make -C software/cmodel test           -> ALL PASS (0 failures)
+make -B -C firmware test (MinGW gcc)   -> all pass
+```
+
+#### Corrected in the same session
+
+- **Two Pi 4 figures were rounded twice** (2026-12-02 entry and DD-038). The reports give an int8
+  end-to-end median of 25.2446 ms and an FP32 end-to-end p95 of 48.4348 ms, so 25.24 and 48.43,
+  not 25.25 and 48.44. Both records now carry a dated correction note. The README and
+  `software/edge/README.md` quote neither figure. Every other figure was re-read against the
+  reports and matches.
+- **Thesis text that the merge made stale:**
+  - Chapter 1 said the classifier is trained on PlantVillage only, and that evaluation on vineyard
+    photographs was future work. It now names both datasets, cites GVLiD (new `references.bib`
+    entry `shikalgar2026gvlid`, checked against its Mendeley Data page) and gives both test
+    numbers (`\thAccGvInt`, `\thAccInt`).
+  - The `TODO(COMPARISON)` comments in Chapters 1 and 2 said nothing was measured. They now say
+    the Pi 4 has run without power and the Nano has not. The markers stay.
+  - The `TODO(BOARD)` comment and its sentence in Chapter 1 called `268f85f714d3` "the previous
+    checkpoint". It is two checkpoints back, so the sentence now says "an earlier checkpoint".
+  - Chapter 3: "the grape-leaf dataset" became plural, and two comments name the merge.
+
+#### Not done
+
+- **Chapter 4 (v1 text, `accelerator_design.tex` ll. 756-771) is now wrong for this model.** It
+  says that almost all of `\thAccBound` is one folded bias, but the bias is 529 of 6,161,553. It
+  also tells one retrain (DD-034) where there have been two: its "previous" bound,
+  `\thAccBoundPrev` (5,094,750 in `manual_numbers.tex`), is `268f85f714d3`'s, and
+  `1b536a3033c8`'s 8,971,923 is not mentioned. It is left for the v2 rewrite of that chapter.
+- The board re-run with `147d289792f2`, the power runs and the Nano, as before.
