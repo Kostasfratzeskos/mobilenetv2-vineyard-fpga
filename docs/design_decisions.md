@@ -2103,3 +2103,10 @@ argmax over the 4 int16 logits is the predicted class.
     generates those scalars (`hardware/tb/model_scalars.svh`).
   - The SD-card known answers are restaged, and `vinecam` is rebuilt for the new logit scale. The
     board re-run is the one step left.
+
+- **Correction, 2026-12-13** (found while checking Section 3.4.7 of the thesis). The Decision says
+  that "TensorRT's int8 path needs a GPU of compute capability 6.1 or later". NVIDIA's table says
+  otherwise. In the TensorRT 8.2.5 support matrix (Table 4, "Supported hardware"), 6.0 and 6.2
+  (the Jetson TX2) have no INT8 either. The decision stands: the Nano's GPU is 5.3, which TensorRT
+  supports in FP32 and FP16 but not in INT8, so the Nano has no int8 row. The Nano will run
+  TensorRT 8.2.1, which JetPack 4.6.1 and later ship; JetPack 4.6 itself has 8.0.1.

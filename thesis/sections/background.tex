@@ -51,8 +51,30 @@
 %            hand-written RTL is given in Chapter 2 (chap:related), which
 %            replaced the old draft's sec:positioning; DD-002 records the
 %            choice of Verilog-2001.
+% SOURCES (Sections 3.4.6-3.4.7): the author's own text, reviewed on
+%            2026-12-13; the author approved every suggestion of that review.
+%            Checked that day (pages in references.bib): UG906, UG904 and
+%            UG892 v2026.2; UG901 p. 6 (synthesis only, so placement and
+%            routing cite UG904); Sze et al. (arXiv v2); the Pi 4 product
+%            brief; the Jetson Nano module data sheet; NVIDIA's legacy
+%            compute-capability page; the TensorRT 8.2.5 support matrix; and
+%            Kuon, Tessier & Rose (2008), which replaced Boutros & Betz as the
+%            source of the FPGA:ASIC gap (35x area, 3-4x delay, 18x area with
+%            hard blocks; the draft's "9x" could not be traced). NOT checked
+%            that day: Boutros & Betz for the CAD flow and for efficient
+%            <= 8-bit MACs (the authors' server was unreachable; the author's
+%            reading), and the TensorRT 8.2.1 row now cited (references.bib).
+%            The design's side: Fmax = 1000/(T - WNS) is the convention of
+%            scripts/thesis_numbers.py; the out-of-context runs are
+%            scripts/synth.tcl and scripts/impl.tcl (synth_design -mode
+%            out_of_context); DD-036 (the platforms, and why the Nano has no
+%            int8 row); DD-038, on branch new-dataset (the Pi's runs of
+%            2026-12-02, power deferred).
+%   TODO(COMPARISON) no power has been measured and the Nano has not run. If
+%                    that is still so at submission, the two sentences marked
+%                    in Section 3.4.7 must say that it is planned, not done.
 %
-% STATUS ON 2026-12-11: Sections 3.4.6-3.6 below are still the outline of the
+% STATUS ON 2026-12-13: Sections 3.5-3.6 below are still the outline of the
 % previous draft; the author rewrites them next. Their sources:
 %          docs/controller_design.md (Greek - the roofline and the parallelism
 %            study are here; reuse the Greek text for the extended summary
@@ -847,29 +869,79 @@ market~\cite{lahti2019hls}. This thesis does not use HLS: Chapter~\ref{chap:rela
 explains why the accelerator is written by hand at the register-transfer level, and
 Chapter~\ref{chap:timing} shows where control over individual registers mattered.
 
-\subsection{FPGA CAD Flow and Timing Analysis}
+\subsection{CAD Flow and Timing Analysis}
 \label{sec:cad-flow}
-% [xilinx_ug901]. Define WNS, slack and Fmax here, and define how this thesis
-% computes Fmax from WNS: Fmax = 1000/(T - WNS). State the caveat that for a
-% MET constraint this is a capability and the operating clock is the
-% constrained one - Section~\ref{sec:board-impl} depends on that distinction.
+
+A design written in an HDL is turned into a bitstream by a computer-aided design (CAD)
+flow~\cite{boutros2021fpga}. Synthesis translates the HDL into a netlist of the device's
+primitives, such as LUTs, flip-flops, DSP slices and memory blocks~\cite{xilinx_ug901};
+placement assigns each primitive to a location on the device, and routing connects them
+through the programmable routing~\cite{boutros2021fpga,xilinx_ug904}. A module can also be
+implemented out of context, on its own, without the rest of the
+system~\cite{xilinx_ug892}; Chapter~\ref{chap:timing} measures the accelerator's clock
+frequency in this way. A timing analyser then checks every path between registers against
+the clock constraint~\cite{xilinx_ug906}. For each path, the setup slack is the data
+required time minus the data arrival time, so a positive slack means that the data arrive
+in time~\cite{xilinx_ug906}. The worst negative slack (WNS) is the worst slack over all
+paths. Despite its name, it can be positive; it is negative only when some path
+fails~\cite{xilinx_ug906}.
+
+This thesis derives the maximum clock frequency of an implementation from the WNS of a run
+constrained to a clock period $T$, in nanoseconds, as
+\begin{equation}
+  F_{\max} = \frac{1000}{T - \mathit{WNS}}\,\si{\mega\hertz},
+  \label{eq:fmax}
+\end{equation}
+that is, the frequency at which the worst path, with its delays unchanged, would have
+exactly zero slack. The two signs of the WNS mean different things. When the constraint
+fails ($\mathit{WNS} < 0$), $F_{\max}$ is the highest frequency at which this
+implementation, as placed and routed, would meet timing. When the constraint is met
+($\mathit{WNS} \geq 0$), the design is known to work at the constrained clock, and
+$F_{\max}$ only estimates how much faster it could run, because a run constrained to the
+shorter period would be placed and routed differently. The clock at which the design
+actually runs is the constrained one, a distinction on which Section~\ref{sec:board-impl}
+depends.
 
 \subsection{Comparison of FPGAs with CPUs, GPUs and ASICs}
 \label{sec:fpga-vs}
-% [sze2017efficient]. Keep to the energy-per-inference framing that
-% Section~\ref{sec:power} will return to.
-% No longer only a framing section: Chapter~\ref{chap:evaluation} MEASURES two
-% of the competitors (\DD{036}), so introduce exactly what that comparison
-% needs to be read, and nothing more:
-%   - the CPU: the Raspberry Pi 4's four Cortex-A72 cores and their NEON SIMD
-%     [rpi4_brief] - general-purpose cores running a tuned runtime;
-%   - the GPU: the Jetson Nano's 128-core Maxwell GPU [nvidia_jetson_nano],
-%     whose fast path is FP16;
-%   - the one fact that decides the precision column of the comparison:
-%     TensorRT's int8 path needs compute capability 6.1 or later, and the
-%     Nano's GPU is 5.3 [nvidia_tensorrt_support] - so the GPU runs FP16 at
-%     best, while int8 is the FPGA design's native format.
-% ASICs stay in one paragraph: none is measured here.
+
+CPUs and GPUs process a neural network with a temporal architecture: a central control
+unit drives many arithmetic units, which receive their data only through the memory
+hierarchy. ASIC and FPGA accelerators commonly use a spatial architecture instead, in
+which processing elements pass data directly to each other~\cite{sze2017efficient}. The
+difference matters for energy, because data movement, not arithmetic, dominates the
+energy of deep neural network processing: an access to DRAM costs about 200 times as much
+energy as an arithmetic operation, against one to six times for the on-chip levels (the
+register file of a processing element, a neighbouring processing element and the global
+buffer)~\cite{sze2017efficient}. An FPGA can be configured into such a spatial
+architecture with exactly the precision that a network needs, and low-precision MAC
+operations of 8~bits or fewer can be implemented efficiently in it~\cite{boutros2021fpga}.
+% TODO(COMPARISON): no power has been measured yet (DD-038 deferred it; see the
+% header). If none is by submission, say that the comparison is designed to
+% report energy per inference, not that it does.
+The comparison in Chapter~\ref{chap:evaluation} therefore reports energy per inference,
+not only latency (Section~\ref{sec:power}).
+
+% TODO(COMPARISON): the Pi 4 has run (latency only, DD-038); the Nano has not.
+% If it has not by submission, say which platforms were measured.
+The other two platforms of that comparison represent the processor-based alternatives.
+The Raspberry Pi~4 is built around a Broadcom BCM2711 system-on-chip with four 64-bit
+Cortex-A72 CPU cores~\cite{rpi4_brief}, which run the network through a general-purpose
+inference runtime and, on a single core, through the bit-exact C model of
+Section~\ref{sec:c-model}. The Jetson Nano adds a 128-core NVIDIA Maxwell GPU to four
+Cortex-A57 cores~\cite{nvidia_jetson_nano}. Its GPU has compute capability
+5.3~\cite{nvidia_cuda_legacy}, for which NVIDIA's TensorRT inference library supports
+FP32 and FP16 but not int8~\cite{nvidia_tensorrt_support}. The GPU therefore runs the
+network in FP16 at best, whereas int8 is the native format of the FPGA design.
+
+An ASIC is the fourth option. A fixed-function chip avoids the overhead of
+programmability. In a comparison of \SI{90}{\nano\metre} devices summarised by Kuon,
+Tessier and Rose, circuits built only from programmable logic were about 35 times larger
+and 3 to 4 times slower than their ASIC equivalents, and still about 18 times larger when
+they also used hard memory and DSP blocks~\cite{kuon2008fpga}. In exchange, an FPGA
+avoids the non-recurring engineering cost and the long fabrication time of an ASIC, and it
+can be reconfigured when the network changes~\cite{kuon2008fpga}. No ASIC is measured in
+this thesis.
 
 \section{The Zynq UltraScale+ MPSoC}
 \label{sec:zynq}

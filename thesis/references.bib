@@ -575,6 +575,16 @@
   year    = {2017},
 }
 
+% Chapter 3 (v2), Section 3.4.7, checked 2026-12-13 against arXiv:1703.09039v2
+% (13 Aug 2017; the Proc. IEEE pages were not compared). Sec. V, Fig. 17:
+% temporal architectures "appear mostly in CPUs or GPUs" and "use a
+% centralized control for a large number of ALUs. These ALUs can only fetch
+% data from the memory hierarchy"; in spatial architectures the ALUs "pass
+% data from one to another directly", and spatial architectures "are commonly
+% used for DNNs in ASIC and FPGA-based designs". Sec. V-B, Fig. 22 (from
+% Eyeriss, their ref. [80]): energy relative to one ALU operation, register
+% file 1x, a neighbouring PE 2x, the global buffer 6x, DRAM 200x. Sec. VI:
+% "data movement dominates energy consumption".
 @article{sze2017efficient,
   author  = {Sze, Vivienne and Chen, Yu-Hsin and Yang, Tien-Ju and Emer, Joel S.},
   title   = {Efficient Processing of Deep Neural Networks: A Tutorial and Survey},
@@ -744,6 +754,12 @@
 % block", columns of BRAMs (p. 16); multiplier columns beside BRAM columns
 % (p. 21); "hard block columns such as DSPs" (p. 25); DSP48E2: 27x18 multiplier,
 % fourth ALU input (p. 23).
+% NOT checked: Sections 3.4.6 (the CAD flow turns HDL into a bitstream;
+% placement and routing) and 3.4.7 (low-precision MACs of 8 bits or fewer are
+% efficient on FPGAs) cite it as the author read it. On 2026-12-13 the
+% authors' server was unreachable and the article is closed access elsewhere.
+% The FPGA:ASIC gap of the draft ("35x larger, 4x slower, 9x with hard
+% blocks") now cites kuon2008fpga, because the 9x could not be traced.
 @article{boutros2021fpga,
   author  = {Boutros, Andrew and Betz, Vaughn},
   title   = {{FPGA} Architecture: Principles and Progression},
@@ -753,6 +769,28 @@
   pages   = {4--29},
   year    = {2021},
   doi     = {10.1109/MCAS.2021.3071607},
+}
+
+% Chapter 3 (v2), Section 3.4.7, checked 2026-12-13 against the PDF at
+% doc.ic.ac.uk/~wl/papers/survey/kuon08.pdf; DOI checked on Crossref. ASICs
+% "typically take months to fabricate and cost hundreds of thousands to
+% millions of dollars to obtain the first device; FPGAs are configured in less
+% than a second (and can often be reconfigured if a mistake is made)"; an FPGA
+% needs "approximately 20 to 35 times more area" and is "roughly 3 to 4 times
+% slower" (p. 136). Table 7.1 (p. 212), "The FPGA:ASIC gap" from Kuon & Rose
+% (IEEE TCAD 26(2):203-215, 2007, doi 10.1109/TCAD.2006.884574, read here only
+% through this survey): soft logic only, 35x area and 3.4x delay; soft logic,
+% DSP and memory, 18x area and 3.0x delay. The devices compared are 90 nm
+% (p. 213).
+@article{kuon2008fpga,
+  author  = {Kuon, Ian and Tessier, Russell and Rose, Jonathan},
+  title   = {{FPGA} Architecture: Survey and Challenges},
+  journal = {Foundations and Trends in Electronic Design Automation},
+  volume  = {2},
+  number  = {2},
+  pages   = {135--253},
+  year    = {2008},
+  doi     = {10.1561/1000000005},
 }
 
 % Chapter 3 (v2), Section 3.4.4. DOI checked on Crossref 2026-12-11. DD-002
@@ -970,6 +1008,11 @@
 % logic into a DSP or not", placed on signals, architectures, components,
 % entities or modules. The author checked the cited v2026.2 (2026-11-20) on
 % docs.amd.com, whose USE_DSP page carries the same section.
+% Section 3.4.6, checked 2026-12-13 (the PDF attached to the 2026.2 edition,
+% whose footer still reads v2026.1, 2026-07-08), p. 6: "Synthesis is the
+% process of transforming a Register Transfer Level (RTL) specified design
+% into a gate-level representation". It covers synthesis only; placement and
+% routing cite UG904.
 @misc{xilinx_ug901,
   title        = {{Vivado} Design Suite User Guide: Synthesis},
   howpublished = {UG901 (v2026.2)},
@@ -1005,6 +1048,47 @@
   month        = nov,
 }
 
+% Chapter 3 (v2), Section 3.4.6, checked 2026-12-13 against the v2026.2 PDF
+% (2026-12-04), Out-of-Context Design Flow: the OOC flow "lets you synthesize,
+% implement, and analyze design modules, IP cores, or block designs
+% independently of the top-level design" (p. 40); "The OOC flow is supported
+% in Vivado synthesis, implementation, and analysis" (p. 41).
+@misc{xilinx_ug892,
+  title        = {{Vivado} Design Suite User Guide: Design Flows Overview},
+  howpublished = {UG892 (v2026.2)},
+  organization = {Advanced Micro Devices, Inc.},
+  year         = {2026},
+  month        = dec,
+}
+
+% Chapter 3 (v2), Section 3.4.6, checked 2026-12-13 against the v2026.2 PDF
+% (2026-11-11), p. 7: "Place Design: Places the design onto the target AMD
+% device"; "Route Design: Routes the design onto the target AMD device".
+% Cited for placement and routing, which UG901 does not cover.
+@misc{xilinx_ug904,
+  title        = {{Vivado} Design Suite User Guide: Implementation},
+  howpublished = {UG904 (v2026.2)},
+  organization = {Advanced Micro Devices, Inc.},
+  year         = {2026},
+  month        = nov,
+}
+
+% Chapter 3 (v2), Section 3.4.6, checked 2026-12-13 against the v2026.2 PDF
+% (2026-11-25): a timing path "forms between two sequential elements
+% controlled either by the same clock or by two different clocks" (p. 76);
+% "Slack (setup) = data required time - data arrival time" and "a positive
+% slack means data arrives before the required time" (p. 81); WNS is "The
+% worst slack across all timing paths analyzed for max delay. This value can
+% be positive or negative." (p. 221).
+@misc{xilinx_ug906,
+  title        = {{Vivado} Design Suite User Guide: Design Analysis and Closure
+                  Techniques},
+  howpublished = {UG906 (v2026.2)},
+  organization = {Advanced Micro Devices, Inc.},
+  year         = {2026},
+  month        = nov,
+}
+
 % DD-035: the Linux image the live camera runs under.
 @misc{xilinx_ug1144,
   title        = {{PetaLinux} Tools Documentation: Reference Guide},
@@ -1014,19 +1098,42 @@
 
 % --- edge platforms and runtimes (DD-036) ---------------------------------
 % Vendor web documentation. Before submission, check each URL and cite the
-% version actually used on the device (the Nano runs JetPack 4.6, i.e.
-% TensorRT 8.2), and add the date it was accessed if the style asks for one.
+% version actually used on the device (the Nano runs JetPack 4.6.x, 4.6.1 or
+% later, i.e. TensorRT 8.2.1; JetPack 4.6 itself has TensorRT 8.0.1), and add
+% the date it was accessed if the style asks for one.
 
+% Chapter 3 (v2), Section 3.4.7, checked 2026-12-13: the PDF at the URL says
+% "Published October 2026" and prints no document number. Specification:
+% "Broadcom BCM2711, quad-core Cortex-A72 (Arm v8) 64-bit SoC" (at 1.8GHz; the
+% at-sign of the original would start a bibtex entry). It does not mention
+% NEON.
 @misc{rpi4_brief,
   title        = {{Raspberry Pi} 4 {Model B}: Product Brief},
   organization = {Raspberry Pi Ltd},
+  year         = {2026},
+  month        = oct,
   url          = {https://datasheets.raspberrypi.com/rpi4/raspberry-pi-4-product-brief.pdf},
 }
 
+% Chapter 3 (v2), Section 3.4.7, checked 2026-12-13 on a distributor's copy of
+% NVIDIA's two-page sheet (jetson-nano-module-datasheet-us-1031771-r3-web.pdf;
+% footer "NVIDIA JETSON NANO MODULE | Data sheet | Jul19"): "128-core
+% Maxwell", "Quad-core ARM A57" (at 1.43 GHz). Until then this key pointed to the
+% Developer Kit web page; no NVIDIA URL for the sheet has been checked.
 @misc{nvidia_jetson_nano,
-  title        = {{Jetson Nano} Developer Kit},
+  title        = {{NVIDIA Jetson Nano} Module: Data Sheet},
   organization = {NVIDIA Corporation},
-  url          = {https://developer.nvidia.com/embedded/jetson-nano-developer-kit},
+  year         = {2019},
+  month        = jul,
+}
+
+% Chapter 3 (v2), Section 3.4.7, checked 2026-12-13: the table lists "Jetson
+% Nano" under compute capability 5.3.
+@misc{nvidia_cuda_legacy,
+  title        = {Legacy {CUDA} {GPU} Compute Capability},
+  organization = {NVIDIA Corporation},
+  url          = {https://developer.nvidia.com/cuda/gpus/legacy},
+  note         = {Accessed: Dec. 13, 2026},
 }
 
 @misc{nvidia_tensorrt,
@@ -1035,13 +1142,22 @@
   url          = {https://docs.nvidia.com/deeplearning/tensorrt/},
 }
 
-% The source for "no int8 on the Nano": int8 needs compute capability 6.1 or
-% later, and the Nano's GPU is 5.3.
+% The source for "no int8 on the Nano" (Chapter 3 (v2), Section 3.4.7). The
+% Nano runs TensorRT 8.2.1: JetPack 4.6.1 and later ship it (JetPack 4.6 has
+% 8.0.1, and no JetPack has 8.2.5). Checked 2026-12-13 in the TensorRT 8.2.5
+% support matrix (archived page, "Last updated April 22, 2024"), Table 4
+% "Supported hardware": compute capability 5.3 (example device: Jetson TX1)
+% has FP32 and FP16 but no INT8. So has 6.2 (Jetson TX2), so "int8 needs 6.1
+% or later" is not the rule (see the correction under DD-036); 5.3 has no
+% INT8 either way.
+% TO CHECK before submission: the same row in the 8.2.1 matrix cited here, and
+% that matrix's date. The web archive was refusing requests that day; search
+% results show the row unchanged in 8.0.3 and 8.2.4. Its address,
+% docs.nvidia.com/deeplearning/tensorrt/archives/tensorrt-821/support-matrix/,
+% now redirects to the latest TensorRT documentation.
 @misc{nvidia_tensorrt_support,
-  title        = {{NVIDIA TensorRT} Support Matrix},
-  howpublished = {Supported precisions by {GPU} compute capability},
+  title        = {{NVIDIA TensorRT} 8.2.1: Support Matrix},
   organization = {NVIDIA Corporation},
-  url          = {https://docs.nvidia.com/deeplearning/tensorrt/},
 }
 
 @misc{onnx,
