@@ -1,0 +1,162 @@
+{
+  "kind": "onnx_check",
+  "generated": "2026-12-01T16:44:52+02:00",
+  "commit": "66348ef",
+  "ckpt": "software/runs/mobilenetv2_grape_pv_gvlid.pth",
+  "ckpt_sha256": "147d289792f29a10b6c60618726af226f6753bd9c3c83396e85b6c31eddc2a35",
+  "versions": {
+    "python": "3.13.2",
+    "torch": "2.12.1+cu126",
+    "torchvision": "0.27.1+cu126",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "numpy": "2.2.3",
+    "pillow": "11.1.0"
+  },
+  "onnx_fp32": {
+    "file": "build/edge/mobilenetv2_grape_pv_gvlid_fp32.onnx",
+    "sha256": "5ec492d117f40f9bdca8ef7fbee584d3e1789c4c50a9606adfd909e63b2bf07a",
+    "bytes": 8889148,
+    "opset": 13,
+    "ir_version": 7,
+    "exporter": "torch.onnx.export(dynamo=False, opset_version=13, do_constant_folding=True), batch 1",
+    "ops": {
+      "Add": 10,
+      "Clip": 35,
+      "Constant": 70,
+      "Conv": 52,
+      "Flatten": 1,
+      "Gemm": 1,
+      "GlobalAveragePool": 1
+    }
+  },
+  "splits": {
+    "gvlid_test": {
+      "data": "grape_pv_gvlid",
+      "split": "test",
+      "images": 319,
+      "groups": 289,
+      "file_list_sha256": "4ce8af36c40babcbbd4fded3e8464fb92924dd0ce5153b54e7875ae4f1332bd3",
+      "preprocess_equal_to_torchvision": 319,
+      "quantize_input_equal": 319,
+      "torch_float_reproduces_report": true,
+      "int_pipeline_reproduces_report": true,
+      "metrics_reproduce_report": true,
+      "ort_fp32_vs_torch_float": {
+        "agree": 319,
+        "of": 319,
+        "differ": []
+      },
+      "ort_fp32_max_abs_logit_diff": 1.33514404296875e-05,
+      "torch_float_accuracy": 0.9968652037617555,
+      "int8_accuracy": 0.9937304075235109,
+      "report": "software/runs/mobilenetv2_grape_pv_gvlid_test.json"
+    },
+    "pv_test": {
+      "data": "grape_pv_gvlid_pvtest",
+      "split": "test",
+      "images": 617,
+      "groups": 155,
+      "file_list_sha256": "0f05bbb1ba0cf1ffacd8e20e4b2426a1431e2841b0a34792d9d87cd62a1401cd",
+      "preprocess_equal_to_torchvision": 617,
+      "quantize_input_equal": 617,
+      "torch_float_reproduces_report": true,
+      "int_pipeline_reproduces_report": true,
+      "metrics_reproduce_report": true,
+      "ort_fp32_vs_torch_float": {
+        "agree": 617,
+        "of": 617,
+        "differ": []
+      },
+      "ort_fp32_max_abs_logit_diff": 1.1444091796875e-05,
+      "torch_float_accuracy": 0.9983792544570502,
+      "int8_accuracy": 0.9983792544570502,
+      "report": "software/runs/mobilenetv2_grape_pv_gvlid_pvtest.json"
+    }
+  },
+  "golden_sets": [
+    {
+      "name": "gvlid_healthy_0002",
+      "image": "Healthy/gvlid_healthy_0002.png",
+      "logits": [-4780, -5173, 19928, -9334],
+      "layers": 66,
+      "input_equal": true,
+      "logits_equal": true
+    },
+    {
+      "name": "gvlid_blackrot_0065",
+      "image": "Black Rot/gvlid_blackrot_0065.png",
+      "logits": [13022, -8193, -5804, 1553],
+      "layers": 66,
+      "input_equal": true,
+      "logits_equal": true
+    },
+    {
+      "name": "gvlid_esca_0007",
+      "image": "ESCA/gvlid_esca_0007.png",
+      "logits": [701, 8945, -6194, -3614],
+      "layers": 66,
+      "input_equal": true,
+      "logits_equal": true
+    },
+    {
+      "name": "gvlid_blight_0003",
+      "image": "Leaf Blight/gvlid_blight_0003.png",
+      "logits": [2699, -5676, -810, 4153],
+      "layers": 66,
+      "input_equal": true,
+      "logits_equal": true
+    }
+  ],
+  "onnx_int8": {
+    "file": "build/edge/mobilenetv2_grape_pv_gvlid_int8.onnx",
+    "sha256": "6bbb59c0553c2203a11872672c7fc8a27764809555ae7128386e838b4d8e3e1a",
+    "bytes": 2605081,
+    "settings": {
+      "tool": "onnxruntime.quantization.quantize_static, after quant_pre_process",
+      "quant_format": "QDQ",
+      "per_channel": true,
+      "reduce_range": false,
+      "activation_type": "QInt8",
+      "weight_type": "QInt8",
+      "calibrate_method": "MinMax",
+      "note": "onnxruntime's documented defaults, except per_channel=True: the project's own scheme (DD-005) is per-channel too"
+    },
+    "calibration": {
+      "root": "data/grape_pv_gvlid/train",
+      "split": "train",
+      "images": 320,
+      "seed": 42,
+      "file_list_sha256": "b25d986bf0a8261f4e1ff7f6aa39ec34a743134a97129c0f35fafdfb33b1944b"
+    },
+    "ops": {
+      "Add": 10,
+      "Conv": 52,
+      "DequantizeLinear": 172,
+      "Flatten": 1,
+      "Gemm": 1,
+      "GlobalAveragePool": 1,
+      "QuantizeLinear": 66
+    }
+  },
+  "preflight_val": {
+    "root": "data/grape_pv_gvlid/val",
+    "split": "val",
+    "images": 917,
+    "machine": "this PC (x86-64)",
+    "ort_fp32_accuracy": 0.9978189749182116,
+    "ort_int8_accuracy": 0.9978189749182116,
+    "int8_vs_fp32_agree": 917,
+    "note": "a pre-flight on selection data; the device's test-split runs are the result"
+  },
+  "bundle": {
+    "dir": "build/edge/vine_edge",
+    "files": 1511,
+    "manifest_sha256": "d9e8d2919080094e9e472792bf34aa9c0d03c1a8ea3861b10618fc2bb6767997",
+    "tar": {
+      "file": "build/edge/vine_edge.tar.gz",
+      "bytes": 172337730,
+      "sha256": "929a00f92eb0ff4c80a6d20ecfeca2485b158b309485892a819312a9fb0e4d2e"
+    }
+  }
+}

@@ -1832,6 +1832,8 @@ argmax over the 4 int16 logits is the predicted class.
 - Revisit if: field photographs arrive — they are the real test of deployment, and they get their own
   number rather than being pooled; a leaf map for the healthy class turns up; or the export is
   regenerated from the new checkpoint, which closes the consequence above.
+- 2026-11-30: field photographs have arrived (GVLiD). They join training and get their own test
+  number; see DD-037.
 
 ### DD-035 — The live camera on the board: Linux, a fifth platform hook, and a Pillow-exact resize
 - Status: Accepted — built and tested on the PC; **run on the board on 2026-10-22**: the known
@@ -2091,6 +2093,8 @@ argmax over the 4 int16 logits is the predicted class.
 
 - Revisit if: field photographs arrive (DD-034); a Jetson with int8 tensor cores (an Orin) becomes
   available, which would give the GPU an int8 row; or the schedule forces a platform out.
+- 2026-11-30: amended by DD-037. Field photographs (GVLiD) join training, so "the dataset is final"
+  no longer holds, and the one model on every platform will be the one trained on both datasets.
 
 - **Redeploy, 2026-10-22/23** (`docs/lab_notebook.md`, 2026-10-23). `software/export/` is now built
   from `1b536a3033c8`. Its logit scale equals the test report's, so the deployed integer pipeline is
@@ -2103,10 +2107,160 @@ argmax over the 4 int16 logits is the predicted class.
     generates those scalars (`hardware/tb/model_scalars.svh`).
   - The SD-card known answers are restaged, and `vinecam` is rebuilt for the new logit scale. The
     board re-run is the one step left.
-
-- **Correction, 2026-12-13** (found while checking Section 3.4.7 of the thesis). The Decision says
+  - **Correction, 2026-12-13** (found while checking Section 3.4.7 of the thesis). The Decision says
   that "TensorRT's int8 path needs a GPU of compute capability 6.1 or later". NVIDIA's table says
   otherwise. In the TensorRT 8.2.5 support matrix (Table 4, "Supported hardware"), 6.0 and 6.2
   (the Jetson TX2) have no INT8 either. The decision stands: the Nano's GPU is 5.3, which TensorRT
   supports in FP32 and FP16 but not in INT8, so the Nano has no int8 row. The Nano will run
   TensorRT 8.2.1, which JetPack 4.6.1 and later ship; JetPack 4.6 itself has 8.0.1.
+
+### DD-037 — Scope: GVLiD joins PlantVillage for training, with its own test number
+- Status: Accepted — the author's decision, 2026-11-30. It was not discussed with the supervisor,
+  who agreed DD-036.
+- Date: 2026-11-30
+- Context: DD-036's revisit condition ("field photographs arrive") is met by GVLiD (Mendeley Data
+  wkymf8bhcg v5, CC BY 4.0), field photographs of the same four classes. Cleaning keeps 2,045 of
+  its 3,477 files: 1,068 are byte copies, and 182 photographs sit in two class folders
+  (`docs/lab_notebook.md`, 2026-11-30). The deployed model `1b536a3033c8` scores 21.94% int8
+  (70/319) on GVLiD's test split, below a uniform guess, and calls 2 of 168 healthy field
+  photographs Healthy (`software/runs/mobilenetv2_grape_leafsplit_gvlid_test.json`).
+
+- Decision:
+  - Train on PlantVillage's leaf split plus GVLiD's train split (`data/grape_pv_gvlid`, built as
+    `data/README.md` says), with DD-034's recipe unchanged. The epoch is chosen on the combined
+    val/: PlantVillage's 603 photographs and GVLiD's 314.
+  - Report the GVLiD and PlantVillage test numbers separately, never pooled (DD-034).
+  - The new model replaces `1b536a3033c8` on every platform before the Pi and Nano runs (DD-036's
+    one model).
+  - Golden-set rule: for each class, the first GVLiD test photograph in ImageFolder order that the
+    integer pipeline gets right.
+  - How the GVLiD test score is read, fixed before training: by per-class recall and macro-F1, and
+    against always answering Healthy (52.7%, 168/319), not by overall accuracy alone. In the
+    combined training set Black Rot is 93% lab photographs (828 of 891) and Healthy is 72% field
+    photographs (757 of 1,048), so the model can partly learn the background instead of the
+    disease (derived from the folder counts). Black Rot has 16 test photographs and Leaf Blight 25,
+    so their recalls get wide intervals.
+
+- Rationale: the deployed model fails on field photographs (21.94%), and GVLiD alone is too thin to
+  train on: 96 Black Rot photographs in all.
+
+- Alternatives considered:
+  - **A, GVLiD alone.** It has 63 Black Rot training and 16 test photographs, against
+    PlantVillage's 828 training photographs: too few to train that class or to measure it.
+  - **C, GVLiD as a test set only.** The deployed model would stay at 21.94% on field photographs,
+    which is what the camera sees.
+
+- Revisit if: the supervisor prefers A or C, or a relabelled version of GVLiD appears.
+
+- **The result, 2026-11-30** (`docs/lab_notebook.md`, 2026-11-30 (later)):
+  - Checkpoint `147d289792f2`, committed in 9bb9501 before either test split was scored.
+  - **GVLiD test, int8:** 99.37% (317/319), macro-F1 0.9785. Recall: Black Rot 15/16, ESCA 110/110,
+    Healthy 168/168, Leaf Blight 24/25. Always answering Healthy would score 52.7%.
+  - **PlantVillage test, int8:** 99.84% (616/617). DD-034's model scored 99.68%.
+  - The accumulator bound is 6,161,553 (24 bits) and fits `ACC_W = 26`.
+  - Not deployed yet; the redeploy is next.
+
+- **Redeploy, 2026-11-30/12-01** (`docs/lab_notebook.md`, 2026-12-01). `software/export/` is now
+  built from `147d289792f2`. Its logit scale equals both test reports', so the deployed integer
+  pipeline is exactly the one whose accuracy was measured.
+  - The golden sets follow the rule above: `gvlid_healthy_0002` (the testbenches' default),
+    `gvlid_blackrot_0065`, `gvlid_esca_0007` and `gvlid_blight_0003`.
+  - No RTL change. The program words, the input scale and the cycle counts are identical. The
+    largest shift is 48.
+  - All 35 testbenches pass, and `accel_tb` is bit-exact on all four sets.
+  - The SD-card known answers are restaged, and `vinecam` is rebuilt for the new logit scale. The
+    board re-run is the one step left.
+
+### DD-038 — The Raspberry Pi 4 runs: ONNX Runtime's own int8, four threads, and what each latency starts from
+- Status: Accepted — the author's decision, 2026-12-03 (drafted 2026-12-02 after the runs).
+- Date: 2026-12-02
+- Context: DD-036 fixed the platforms and the measurements, but left four choices to the run.
+  They are taken in `software/edge/` (commit 66348ef), and the Pi ran with them on 2026-12-02
+  (`docs/lab_notebook.md`, 2026-12-02).
+  1. Which int8 model ONNX Runtime runs.
+  2. How many threads.
+  3. Where "end to end" starts. The code review of 2026-12-01 found that the edge scripts'
+     documentation gets this wrong. `software/edge/bench_ort.py` (docstring) and
+     `software/edge/README.md` say the Pi's end-to-end figure starts "where the FPGA's figure
+     starts too". It does not: `vinecam --image` preprocesses once outside the timer, then times
+     the image DMA and the accelerator run (`firmware/linux/src/vinecam.c`, lines 546-584).
+  4. There was no power meter on the day.
+
+- Decision:
+  - **ONNX Runtime's int8** is its own static quantiser, settings fixed before any int8 number was
+    seen:
+    - `quant_pre_process`, then `quantize_static`, QDQ format;
+    - per-channel QInt8 weights, QInt8 activations, `reduce_range` off;
+    - MinMax calibration on 320 training images, seed 42.
+
+    These are onnxruntime's documented defaults except per-channel weights, which DD-005 uses too.
+    Its accuracy is reported on its own line. If it is ever tuned, that happens on val/, never on
+    test/.
+  - **Threads:**
+    - the "best available stack" rows run ONNX Runtime with 4 intra-op threads (one per core), 1
+      inter-op thread, sequential execution, `ORT_ENABLE_ALL`;
+    - the C model is single-threaded reference code and runs on one core;
+    - ONNX Runtime on one thread is the like-for-like per-core row. It is optional and not run yet.
+  - **Latency definitions, per platform, never set side by side as if they meant the same:**
+
+    | figure | starts from | includes | excludes |
+    |:--|:--|:--|:--|
+    | Pi, ONNX Runtime "infer" | a ready float32 tensor | `session.run` | preprocessing, decoding |
+    | Pi, ONNX Runtime "e2e" | the decoded 256 × 256 RGB image in memory | preprocessing, `session.run`, argmax | file reading and decoding (timed apart) |
+    | Pi, C model "infer" | the ready int8 input | `run_inference`, with its buffer allocations | preprocessing and quantisation (timed apart, in Python) |
+    | FPGA, `vinecam --image` | a finished int8 tensor | the image DMA and the accelerator run | preprocessing (done once, untimed) |
+    | FPGA, camera mode | a YUV camera frame | `t_front` (YUV to RGB, window, preprocessing) reported apart from the accelerator time | |
+
+    The nearest pair is the Pi's "infer" and the FPGA's accelerator time. Neither includes
+    preprocessing, though they still differ: the FPGA's includes moving the image by DMA, and the
+    Pi's starts from float32 instead of int8. The sentence in `bench_ort.py` and
+    `software/edge/README.md` is to be corrected.
+  - **Power:**
+    - It is measured as DD-036 says: one wall-plug meter, the same for the ZCU104, the Pi and the
+      Nano, in a later session.
+    - The power runs write their own reports (`--out ..._power.json`), so the latency reports of
+      2026-12-02 stay as they are.
+    - Until then the Pi has no power figure, and no estimate stands in for one.
+
+- Rationale:
+  - The int8 settings had to be fixed before any number, or choosing them would be choosing on
+    the test split (DD-034).
+  - Four threads is what someone deploying on a Pi 4 would use. One thread is what makes the C
+    model comparable.
+  - The end-to-end boundaries differ between platforms because their pipelines differ. Naming
+    each boundary is honest; one shared word for different boundaries is not.
+  - The Pi 4 has no sensor that measures current, so software can only estimate its power. DD-036
+    already rejected published or estimated numbers as the basis of the comparison.
+
+- Alternatives considered:
+  - **ONNX Runtime's defaults unchanged (per-tensor weights).** Rejected: the project's own scheme
+    is per-channel (DD-005), and per-tensor would handicap ONNX Runtime's row for no reason.
+  - **End to end from the image file.** Rejected: decoding depends on the format. On the Pi a GVLiD
+    PNG took 5.57 ms and a PlantVillage JPEG 1.75 ms (median, measured), so the definition would
+    measure the dataset's file format. Decoding is reported separately instead.
+  - **A software estimate of the Pi's power.** Rejected for the reason above.
+  - **A USB-C inline power tester on the Pi.** It would measure at the Pi's cable, while the ZCU104
+    is not USB-powered, so the boards would be measured at different points. Possible only if the
+    supervisor prefers it, and then as its own decision.
+
+- Revisit if:
+  - a meter is available (the power session);
+  - the supervisor prefers another power method;
+  - the one-thread rows are run;
+  - the Nano runs, since TensorRT needs its own definitions;
+  - the onnxruntime version changes.
+
+- **The result, 2026-12-02** (`docs/lab_notebook.md`, 2026-12-02; reports
+  `software/runs/mobilenetv2_grape_pv_gvlid_rpi4_*.json`):
+  - **ONNX Runtime FP32, 4 threads:** 318/319 (GVLiD) and 616/617 (PlantVillage). Inference 43.99
+    ms median, end to end 47.89 ms.
+  - **ONNX Runtime int8, 4 threads:** 318/319 and 616/617. Inference 21.51 ms, end to end 25.25 ms.
+  - **C model, 1 thread:** bit-exact on the four golden sets (66/66 layers each) and on every test
+    image's logits, so 317/319 and 616/617. Inference 555.50 ms.
+  - Throughout: `throttled 0x0`, the `performance` governor at 1800 MHz. Power not measured.
+
+- 2026-12-03: the end-to-end sentence is corrected in `software/edge/bench_ort.py` (docstring
+  only) and `software/edge/README.md`.
+  - The runs' behaviour is unchanged.
+  - The bundle of 2026-12-02 still carries the old docstring, so a bundle built now would hash
+    differently.

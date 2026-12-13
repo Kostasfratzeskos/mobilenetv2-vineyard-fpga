@@ -8,19 +8,35 @@ against, plus a bit-exact C reimplementation that bridges the Python model and t
   (int8 + fixed-point model), `export.py` (dump weights), `evaluate.py`
 - `cmodel/`     - bit-exact C reference model: same integer arithmetic as the
   hardware, used to cross-check the Python golden vectors before the RTL exists
+- `edge/`       - the same model on the edge devices (DD-036): the ONNX files, their
+  checks, the bundle a Raspberry Pi runs from, and the device-side runs. See `edge/README.md`
 - `export/`     - quantized weights (`.hex`) and per-layer scales for the RTL
 - `golden/`     - per-layer golden activation vectors
 - `predict.py`  - run inference on a single image
-- `runs/`       - trained checkpoints (only the two named in `.gitignore` are kept, in
-  Git LFS), each with its training log (`.csv`); and for the leaf-split model its
-  int8 scales and the test-set report the thesis numbers come from
+- `runs/`       - trained checkpoints (only the ones named in `.gitignore` are kept, in
+  Git LFS), each with its training log (`.csv`); and for the leaf-split and the
+  PlantVillage + GVLiD models their int8 scales and test-set reports
 
 Install deps: `pip install -r requirements.txt`
 
-## Measuring accuracy (DD-034)
+## Measuring accuracy (DD-034, DD-037)
 
 Train on train, choose on val, and score the test split **once**, after everything
-else is fixed. Run from `software/`:
+else is fixed. Run from `software/`.
+
+The PlantVillage + GVLiD model (`147d289792f2`, DD-037). First build `data/gvlid_split` and
+the two combined roots, as `data/README.md` says. The two roots share one val/, so both reports
+carry the logit scale the export will deploy. GVLiD and PlantVillage are scored separately,
+never pooled.
+
+```
+python train/train.py    --data ../data/grape_pv_gvlid --out runs/mobilenetv2_grape_pv_gvlid.pth
+python train/quantize.py --data ../data/grape_pv_gvlid --ckpt runs/mobilenetv2_grape_pv_gvlid.pth --dump-scales runs/quant_scales_grape_pv_gvlid.json
+python train/evaluate.py --data ../data/grape_pv_gvlid --split test --ckpt runs/mobilenetv2_grape_pv_gvlid.pth --scales runs/quant_scales_grape_pv_gvlid.json --report runs/mobilenetv2_grape_pv_gvlid_test.json
+python train/evaluate.py --data ../data/grape_pv_gvlid_pvtest --split test --ckpt runs/mobilenetv2_grape_pv_gvlid.pth --scales runs/quant_scales_grape_pv_gvlid.json --report runs/mobilenetv2_grape_pv_gvlid_pvtest.json
+```
+
+The leaf-split model (`1b536a3033c8`, DD-034), deployed until 2026-12-01:
 
 ```
 python train/resplit_dataset.py --src ../data/grape --leaf-maps ../data/plantvillage_leaf_maps --dst ../data/grape_leafsplit
@@ -32,7 +48,10 @@ python train/evaluate.py --data ../data/grape_leafsplit --split test --ckpt runs
 `evaluate.py` scores the float model and the integer pipeline (the arithmetic the
 accelerator reproduces bit for bit), with per-class precision / recall / F1, the
 confusion matrix, and 95% intervals per image and per leaf. `scripts/thesis_numbers.py`
-turns its report into the `\thAcc*` macros.
+turns the reports into macros:
+- `\thAcc*` for the deployed model on PlantVillage's test split;
+- `\thAccGv*` for the deployed model on GVLiD's test split;
+- `\thAccPrev*` and `\thAccGvBase*` for the previous model's two.
 
 The quantization arithmetic (`train/quantize.py`) must stay identical to the
 hardware; `cmodel/` exists to prove it does. See `cmodel/README.md`.

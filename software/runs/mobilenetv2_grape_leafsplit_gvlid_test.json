@@ -1,0 +1,2680 @@
+{
+  "split": "test",
+  "data": "ood_gvlid",
+  "file_list_sha256": "4ce8af36c40babcbbd4fded3e8464fb92924dd0ce5153b54e7875ae4f1332bd3",
+  "images": 319,
+  "groups": 289,
+  "classes": [
+    "Black Rot",
+    "ESCA",
+    "Healthy",
+    "Leaf Blight"
+  ],
+  "ckpt": "runs/mobilenetv2_grape_leafsplit.pth",
+  "ckpt_sha256": "1b536a3033c85a3abcc624a6374bc9519d804d1d94e0cff4adc093f5df96693d",
+  "ckpt_best_val_acc": 1.0,
+  "ckpt_best_epoch": 10,
+  "ckpt_trained_on": "grape_leafsplit",
+  "float": {
+    "accuracy": 0.22884012539184953,
+    "correct": 73,
+    "images": 319,
+    "ci95_per_image": [
+      0.18612931196742807,
+      0.27800394836575126
+    ],
+    "ci95_per_leaf": [
+      0.18415201103551873,
+      0.2806423247042099
+    ],
+    "macro_f1": 0.22261738912536852,
+    "per_class": {
+      "Black Rot": {
+        "precision": 0.1,
+        "recall": 0.6875,
+        "f1": 0.17460317460317462,
+        "support": 16,
+        "groups": 14
+      },
+      "ESCA": {
+        "precision": 0.5633802816901409,
+        "recall": 0.36363636363636365,
+        "f1": 0.44198895027624313,
+        "support": 110,
+        "groups": 108
+      },
+      "Healthy": {
+        "precision": 0.75,
+        "recall": 0.017857142857142856,
+        "f1": 0.03488372093023255,
+        "support": 168,
+        "groups": 143
+      },
+      "Leaf Blight": {
+        "precision": 0.1417910447761194,
+        "recall": 0.76,
+        "f1": 0.23899371069182387,
+        "support": 25,
+        "groups": 24
+      }
+    },
+    "confusion": [
+      [
+        11,
+        2,
+        1,
+        2
+      ],
+      [
+        45,
+        40,
+        0,
+        25
+      ],
+      [
+        52,
+        25,
+        3,
+        88
+      ],
+      [
+        2,
+        4,
+        0,
+        19
+      ]
+    ],
+    "errors": [
+      {
+        "file": "Black Rot/gvlid_blackrot_0321.png",
+        "true": "Black Rot",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Black Rot/gvlid_blackrot_0337.png",
+        "true": "Black Rot",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Black Rot/gvlid_blackrot_0369.png",
+        "true": "Black Rot",
+        "pred": "Healthy"
+      },
+      {
+        "file": "Black Rot/gvlid_blackrot_0427.png",
+        "true": "Black Rot",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Black Rot/gvlid_blackrot_0649.png",
+        "true": "Black Rot",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0007.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0017.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0018.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0027.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0032.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0046.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0059.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0071.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0077.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0085.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0099.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0119.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0122.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0130.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0139.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0141.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0147.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0164.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0241.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0243.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0254.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0281.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0289.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0295.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0300.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0301.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0310.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0323.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0338.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0342.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0344.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0367.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0376.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0413.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0445.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0480.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0505.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0511.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0515.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0519.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0535.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0549.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0556.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0557.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0563.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0600.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0626.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0653.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0657.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0659.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0664.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0665.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0672.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0690.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0725.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0754.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0767.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0769.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0770.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0772.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0787.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0810.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0818.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0827.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0830.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0846.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0847.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0852.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0870.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0881.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0002.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0003.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0006.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0008.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0009.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0012.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0013.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0029.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0039.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0040.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0044.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0045.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0053.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0054.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0056.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0058.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0059.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0060.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0067.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0075.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0084.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0095.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0096.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0100.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0101.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0105.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0117.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0123.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0126.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0127.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0128.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0135.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0136.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0137.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0169.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0170.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0178.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0185.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0186.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0187.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0188.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0189.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0195.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0209.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0210.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0217.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0220.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0230.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0231.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0232.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0244.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0245.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0264.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0265.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0274.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0275.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0279.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0280.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0281.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0282.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0283.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0289.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0291.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0298.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0299.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0305.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0306.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0314.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0332.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0333.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0354.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0355.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0356.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0357.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0360.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0362.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0414.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0419.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0424.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0440.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0446.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0467.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0501.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0504.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0506.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0507.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0508.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0519.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0520.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0522.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0537.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0553.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0554.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0555.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0595.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0596.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0613.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0616.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0632.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0633.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0649.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0656.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0658.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0684.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0691.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0709.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0711.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0716.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0718.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0728.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0741.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0747.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0755.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0757.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0761.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0771.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0781.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0782.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0793.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0795.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0796.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0816.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0828.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0830.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0840.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0841.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0845.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0846.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0849.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0857.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0863.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0869.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0875.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0879.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0880.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0885.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0887.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0888.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0890.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0899.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0901.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0902.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0920.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0936.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0952.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0969.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0982.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0990.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0992.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0995.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1000.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1021.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1024.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1026.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1030.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1031.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1036.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1041.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1056.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1058.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1077.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1089.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1090.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1095.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1106.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Leaf Blight/gvlid_blight_0025.png",
+        "true": "Leaf Blight",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Leaf Blight/gvlid_blight_0035.png",
+        "true": "Leaf Blight",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Leaf Blight/gvlid_blight_0149.png",
+        "true": "Leaf Blight",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Leaf Blight/gvlid_blight_0155.png",
+        "true": "Leaf Blight",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Leaf Blight/gvlid_blight_0197.png",
+        "true": "Leaf Blight",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Leaf Blight/gvlid_blight_0241.png",
+        "true": "Leaf Blight",
+        "pred": "Black Rot"
+      }
+    ]
+  },
+  "generated": "2026-11-30",
+  "commit": "4f6428c",
+  "scales": "runs/quant_scales_grape_leafsplit.json",
+  "scales_sha256": "cbb03295334dc7c10aaa64878e76476995922fb4773764aa4a51d764aeabe3ab",
+  "s_logit": 0.0008127817727933926,
+  "acc_bound": 8971923,
+  "acc_bound_bits": 25,
+  "rtl_acc_w": 26,
+  "acc_bound_fits": true,
+  "max_abs_acc_seen": 8631016,
+  "int8": {
+    "accuracy": 0.219435736677116,
+    "correct": 70,
+    "images": 319,
+    "ci95_per_image": [
+      0.17750569020538084,
+      0.2680425964977354
+    ],
+    "ci95_per_leaf": [
+      0.17557222602032932,
+      0.2706600635600835
+    ],
+    "macro_f1": 0.21408689503964634,
+    "per_class": {
+      "Black Rot": {
+        "precision": 0.09183673469387756,
+        "recall": 0.5625,
+        "f1": 0.15789473684210528,
+        "support": 16,
+        "groups": 14
+      },
+      "ESCA": {
+        "precision": 0.6451612903225806,
+        "recall": 0.36363636363636365,
+        "f1": 0.4651162790697675,
+        "support": 110,
+        "groups": 108
+      },
+      "Healthy": {
+        "precision": 0.6666666666666666,
+        "recall": 0.011904761904761904,
+        "f1": 0.023391812865497078,
+        "support": 168,
+        "groups": 143
+      },
+      "Leaf Blight": {
+        "precision": 0.12179487179487179,
+        "recall": 0.76,
+        "f1": 0.20994475138121546,
+        "support": 25,
+        "groups": 24
+      }
+    },
+    "confusion": [
+      [
+        9,
+        2,
+        1,
+        4
+      ],
+      [
+        40,
+        40,
+        0,
+        30
+      ],
+      [
+        46,
+        17,
+        2,
+        103
+      ],
+      [
+        3,
+        3,
+        0,
+        19
+      ]
+    ],
+    "errors": [
+      {
+        "file": "Black Rot/gvlid_blackrot_0065.png",
+        "true": "Black Rot",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Black Rot/gvlid_blackrot_0145.png",
+        "true": "Black Rot",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Black Rot/gvlid_blackrot_0321.png",
+        "true": "Black Rot",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Black Rot/gvlid_blackrot_0337.png",
+        "true": "Black Rot",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Black Rot/gvlid_blackrot_0369.png",
+        "true": "Black Rot",
+        "pred": "Healthy"
+      },
+      {
+        "file": "Black Rot/gvlid_blackrot_0427.png",
+        "true": "Black Rot",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Black Rot/gvlid_blackrot_0649.png",
+        "true": "Black Rot",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0007.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0017.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0018.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0027.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0032.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0046.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0059.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0071.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0077.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0085.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0099.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0119.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0122.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0130.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0139.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0141.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0147.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0241.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0243.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0254.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0281.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0289.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0295.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0300.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0301.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0303.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0310.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0323.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0338.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0342.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0344.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0367.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0376.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0413.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0418.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0445.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0480.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0488.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0496.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0505.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0511.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0515.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0519.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0535.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0549.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0557.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0563.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0600.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0626.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0653.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0657.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0659.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0664.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0665.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0672.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0690.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0725.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0754.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0767.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0769.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0770.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0787.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0810.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0818.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0827.png",
+        "true": "ESCA",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0830.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0846.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0847.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0852.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "ESCA/gvlid_esca_0881.png",
+        "true": "ESCA",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0002.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0003.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0006.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0008.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0009.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0012.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0013.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0029.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0039.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0040.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0044.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0045.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0053.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0054.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0056.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0058.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0059.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0060.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0067.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0075.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0084.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0095.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0096.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0100.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0101.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0105.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0117.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0123.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0126.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0127.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0128.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0135.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0136.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0137.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0169.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0170.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0178.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0185.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0186.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0187.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0188.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0189.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0195.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0209.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0210.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0217.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0220.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0230.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0231.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0232.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0244.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0245.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0264.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0265.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0274.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0275.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0279.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0280.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0281.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0282.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0283.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0289.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0291.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0298.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0299.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0305.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0306.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0314.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0332.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0333.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0354.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0355.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0356.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0357.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0360.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0362.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0414.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0419.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0424.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0440.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0446.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0467.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0501.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0504.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0506.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0507.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0508.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0519.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0520.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0522.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0537.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0553.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0554.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0555.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0595.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0596.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0613.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0616.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0632.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0633.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0649.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0656.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0658.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0684.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0691.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0703.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0709.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0711.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0716.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0718.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0728.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0741.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0747.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0755.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0757.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0761.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0771.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0781.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0782.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0793.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0795.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0796.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0816.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0828.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0830.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0840.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0841.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0845.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0846.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0849.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0857.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0863.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0869.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0875.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0879.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0880.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0885.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0887.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0888.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0890.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0899.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0901.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0902.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0920.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0936.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0952.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0969.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0982.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0990.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0992.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_0995.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1000.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1021.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1024.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1026.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1030.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1031.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1036.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1041.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1056.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1058.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1077.png",
+        "true": "Healthy",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1089.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1090.png",
+        "true": "Healthy",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1095.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Healthy/gvlid_healthy_1106.png",
+        "true": "Healthy",
+        "pred": "Leaf Blight"
+      },
+      {
+        "file": "Leaf Blight/gvlid_blight_0025.png",
+        "true": "Leaf Blight",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Leaf Blight/gvlid_blight_0149.png",
+        "true": "Leaf Blight",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Leaf Blight/gvlid_blight_0155.png",
+        "true": "Leaf Blight",
+        "pred": "ESCA"
+      },
+      {
+        "file": "Leaf Blight/gvlid_blight_0191.png",
+        "true": "Leaf Blight",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Leaf Blight/gvlid_blight_0197.png",
+        "true": "Leaf Blight",
+        "pred": "Black Rot"
+      },
+      {
+        "file": "Leaf Blight/gvlid_blight_0241.png",
+        "true": "Leaf Blight",
+        "pred": "Black Rot"
+      }
+    ]
+  },
+  "int8_float_disagree": [
+    "Black Rot/gvlid_blackrot_0065.png",
+    "Black Rot/gvlid_blackrot_0145.png",
+    "ESCA/gvlid_esca_0164.png",
+    "ESCA/gvlid_esca_0289.png",
+    "ESCA/gvlid_esca_0303.png",
+    "ESCA/gvlid_esca_0323.png",
+    "ESCA/gvlid_esca_0413.png",
+    "ESCA/gvlid_esca_0418.png",
+    "ESCA/gvlid_esca_0488.png",
+    "ESCA/gvlid_esca_0496.png",
+    "ESCA/gvlid_esca_0556.png",
+    "ESCA/gvlid_esca_0772.png",
+    "ESCA/gvlid_esca_0870.png",
+    "Healthy/gvlid_healthy_0013.png",
+    "Healthy/gvlid_healthy_0040.png",
+    "Healthy/gvlid_healthy_0045.png",
+    "Healthy/gvlid_healthy_0096.png",
+    "Healthy/gvlid_healthy_0244.png",
+    "Healthy/gvlid_healthy_0355.png",
+    "Healthy/gvlid_healthy_0520.png",
+    "Healthy/gvlid_healthy_0703.png",
+    "Healthy/gvlid_healthy_0716.png",
+    "Healthy/gvlid_healthy_0741.png",
+    "Healthy/gvlid_healthy_0781.png",
+    "Healthy/gvlid_healthy_0782.png",
+    "Healthy/gvlid_healthy_0841.png",
+    "Healthy/gvlid_healthy_0849.png",
+    "Healthy/gvlid_healthy_1026.png",
+    "Healthy/gvlid_healthy_1106.png",
+    "Leaf Blight/gvlid_blight_0035.png",
+    "Leaf Blight/gvlid_blight_0191.png"
+  ]
+}

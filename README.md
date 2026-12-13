@@ -14,12 +14,19 @@ network matches.
 Status: Foundation reached; Core reached on 2026-10-07 (the bare-metal app on the ZCU104,
 bit-exact against the known answer); Stretch reached on 2026-10-22 (a USB webcam classified live
 on the board under Linux, the known answers bit-exact for all four classes, 6.66 ms per image).
-Those board runs used the previous model. Since 2026-10-23 the repository holds the leaf-split
-model on every platform (DD-036): bit-exact in all 35 testbenches, not yet run on the board.
+Those board runs used an older model. Since 2026-12-01 the repository holds a model trained on
+PlantVillage plus GVLiD's field photographs everywhere (DD-037, `147d289792f2`). It is bit-exact
+in all 35 testbenches and not yet run on the board. It scores 99.37% int8 on GVLiD's test split,
+where the previous model scored 21.94%, and 99.84% on PlantVillage's.
 
 The evaluation also runs **the same model on two edge devices** — a Raspberry Pi 4 (CPU) and a
-Jetson Nano (GPU) — on the same test images, with the same measurements (DD-036). The dataset is
-final: PlantVillage's grape leaves, split by leaf (DD-034); no field photographs in this thesis.
+Jetson Nano (GPU) — on the same test images, with the same measurements (DD-036). The data is two
+datasets, each with its own test number: PlantVillage's grape leaves, split by leaf (DD-034), and,
+since 2026-11-30, GVLiD's field photographs, split by look-alike group (DD-037). The Raspberry Pi 4
+ran `147d289792f2` on 2026-12-02 (DD-038, `software/runs/*_rpi4_*.json`). The C model there gives
+the integer pipeline's logits on all 936 test images. ONNX Runtime's int8 takes 21.51 ms per
+inference on four cores and FP32 43.99 ms (medians). Its power is not measured yet, and the Nano
+hasn't run.
 
 ## The verification spine
 The software int8 model produces the exact integer output of every layer — the *golden vectors*.

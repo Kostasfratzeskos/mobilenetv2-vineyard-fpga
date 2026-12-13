@@ -2700,3 +2700,536 @@ Not done: **the board re-run.** The board results of 2026-10-07 and 2026-10-22 a
 model's. The timing should carry over, because the cycle counts are identical, but the board
 decides that. The known answers have to be re-run with the new cards and the new `vinecam`; in the
 thesis they are marked `TODO(BOARD)`. Then the ONNX file, the Pi and the Nano.
+
+### 2026-11-30 - GVLiD: a third of the archive is copies, and the deployed model scores 21.94% on field photos
+
+GVLiD (Mendeley Data wkymf8bhcg v5, CC BY 4.0; GVLiD.rar sha256 3c867ee2...aa76f) is the
+field-photograph set DD-034's revisit clause waited for. The plan is to train on it together with
+PlantVillage (DD-037, proposed). First: clean it, split it, and score the deployed model on it.
+
+#### The archive, cleaned and split
+
+The copy in `data/gvlid_raw/DATA/` matches the archive's CRC32 and size for all 3,477 images.
+`software/train/prepare_gvlid.py` (4f6428c), dry run:
+
+```
+source: 3477 images in 4 class folders; ignored folders ['docs']
+fingerprinting (MD5, and a dHash under 8 rotations/flips) ...
+  1000/3477
+  2000/3477
+  3000/3477
+  sizes: {'1080x1080 RGB': 3477}; Pillow 11.1.0
+  source fingerprint (sha256 over names + MD5s): 9865497c091313793250a9c8ff3463cb903c2e323f43a4113c427e8866e1b4fb
+
+folder        files  distinct  two-label   kept   (distinct = unique bytes; kept = photographs, one label)
+Black rot       808        99         24     96
+esca            888       888        181    707
+healthy        1109      1093          1   1091
+leaf blight     672       331        366    151
+all            3477      2409        572   2045
+
+same photograph (identical bytes, or <= 4 bits): 2227 photographs; 182 under two labels, dropped (572 files):
+   178  ESCA + Leaf Blight
+     2  Black Rot + ESCA
+     1  Black Rot + Leaf Blight
+     1  ESCA + Healthy
+
+split groups (<= 10 bits, or consecutive and <= 16): 1829 groups of kept photographs; largest [4, 4, 3, 3, 3, 3, 3, 3]; 10 span two classes
+  consecutive pairs 11-16 bits apart, joined by the burst rule: {'Black rot': 13, 'esca': 3, 'healthy': 140, 'leaf blight': 5}
+
+class         groups   train   val  test
+Black Rot         87      63    17    16
+ESCA             698     489   108   110
+Healthy          907     757   166   168
+Leaf Blight      148     103    23    25
+TOTAL                   1412   314   319  (2045 photographs)
+checked: no look-alike pair and no burst pair of kept photographs crosses a split
+```
+
+- 1,068 files are byte copies of other files. Black rot has 808 files but 99 distinct ones.
+- 182 photographs sit in two class folders, 178 of them in ESCA and Leaf Blight. All 572 of their
+  files are dropped and listed in `data/gvlid_split/dropped.csv`.
+- `metadata.json` disagrees with the folders on 1,344 images and is not used. `docs/checksums.txt`
+  holds placeholder hashes (`5d41402a...` is the MD5 of "hello").
+- Split groups: photographs at most 10 bits apart, or consecutive file numbers at most 16 bits
+  apart. The 16-bit rule comes from a scratch measurement: 16.3% of consecutive healthy pairs fall
+  within 16 bits, against 0.5% of random pairs.
+- Source fingerprint `9865497c...`; `split.csv` sha256 `13468f329284...f460bb`. The split is frozen
+  from here on.
+- Framing (an observation, not a measurement), counted by eye in `data/gvlid_split/train/`:
+  - Healthy: 114 of 150 canopy.
+  - Black Rot: 10 of 63 canopy.
+  - Esca: 59 of 78 canopy.
+  - Leaf Blight: 36 of 103 canopy.
+
+  Derived: canopy views are 76% of Healthy, 76% of ESCA, 16% of Black Rot and 35% of Leaf Blight.
+  Framing can't separate Healthy from ESCA, but a single leaf in close-up points to Black Rot or
+  Leaf Blight. This is a limitation for the thesis.
+
+#### The deployed model on GVLiD's test split
+
+The evaluation root `data/ood_gvlid` uses PlantVillage's val/, so S_logit = 8.127818e-04, the
+deployed `QP_LOGIT_SCALE`. Its test/ is GVLiD's. Report:
+`software/runs/mobilenetv2_grape_leafsplit_gvlid_test.json`.
+
+```
+319 test images, 289 groups   accuracy          95% CI per image   95% CI per group   macro-F1
+float                         22.88% (73/319)   [18.61, 27.80]     [18.42, 28.06]     0.2226
+int8, the integer pipeline    21.94% (70/319)   [17.75, 26.80]     [17.56, 27.07]     0.2141
+
+int8 confusion (rows true; columns Black Rot, ESCA, Healthy, Leaf Blight)
+Black Rot     9   2   1   4
+ESCA         40  40   0  30
+Healthy      46  17   2 103
+Leaf Blight   3   3   0  19
+```
+
+- Below a uniform guess (25%) and far below always answering Healthy (52.7%, 168/319); both derived.
+- Healthy fails worst: 2 of 168 are called Healthy, and 103 are called Leaf Blight.
+- int8 and float disagree on 31 of 319 photos, against 1 of 617 on PlantVillage. The cause isn't
+  checked.
+- The largest accumulator value seen is 8,631,016, inside the provable bound of 8,971,923.
+- GVLiD's test split has now been scored once. Nothing is chosen on it from here on.
+
+### 2026-11-30 (later) - Retrained on PlantVillage + GVLiD: 99.37% int8 on GVLiD's test split, and PlantVillage's holds at 99.84%
+
+DD-037's option B, the GVLiD guide's Steps 6-9. The new checkpoint is
+`software/runs/mobilenetv2_grape_pv_gvlid.pth` (sha256 `147d289792f2...`). It was committed in
+9bb9501 before either test split was scored. It is not deployed: `software/export/`, the golden
+sets and the SD cards are still `1b536a3033c8`'s.
+
+#### The training roots
+
+Built by copying, with the commands in `data/README.md`:
+
+```
+grape_pv_gvlid/train          Black Rot 891   ESCA 1456   Healthy 1048   Leaf Blight 859   total 4254
+grape_pv_gvlid/val            Black Rot 193   ESCA  316   Healthy  225   Leaf Blight 183   total  917
+grape_pv_gvlid/test           Black Rot  16   ESCA  110   Healthy  168   Leaf Blight  25   total  319   (GVLiD's)
+grape_pv_gvlid_pvtest/test    Black Rot 176   ESCA  208   Healthy   73   Leaf Blight 160   total  617   (PlantVillage's)
+```
+
+- A scratch script compared every file with its source by MD5. None is missing, none is extra,
+  none differs, and no PlantVillage name clashes with a GVLiD one. `grape_pv_gvlid_pvtest/val` is
+  `grape_pv_gvlid/val`.
+- **One failure.** The first merged `split.csv` began with 170 bytes that aren't CSV:
+  `ESC]633;E;{ cat data/grape_leafsplit/split.csv...` These are VS Code's shell-integration markers.
+  The merge command in `data/README.md` and the guide redirected a `{ ...; } > file` group. Inside
+  the group, the terminal's command hook writes to the redirected output, so the markers went into
+  the file. The rest of the file was byte-identical to what it should have been, so the damage was
+  the header's first column name.
+  - Training and calibration don't read `split.csv`. `evaluate.py` reads only its `class`, `file`
+    and `group` columns.
+  - It was rebuilt before Step 9 with two plain redirects. Both copies now have sha256
+    `ea9de0bb32dd...d037` and 6,108 lines.
+  - `data/README.md` now uses the plain redirects and records the hash.
+
+#### Training and calibration
+
+`python train/train.py --data ../data/grape_pv_gvlid --out runs/mobilenetv2_grape_pv_gvlid.pth`
+ran with DD-034's recipe unchanged. The checkpoint records 20 epochs, batch 32, lr 0.01 with a
+cosine schedule, weight decay 4e-5, seed 42, ImageNet weights and the backbone trained.
+
+- Epoch 18 was chosen on val: accuracy 0.99782 (915/917, derived) and loss 0.01136. Log:
+  `software/runs/mobilenetv2_grape_pv_gvlid.csv`.
+- Epochs took about 75 s on the laptop GPU, 25.4 min in all (the sum of the log's seconds column;
+  derived).
+- `quantize.py` calibrated on the same root. Re-running it into a scratch file reproduced
+  `quant_scales_grape_pv_gvlid.json` (sha256 `dff7c02a...`) byte for byte. Its output:
+
+```
+FLOAT  val acc: 99.78%
+   Black Rot     99.5%
+   ESCA         100.0%
+   Healthy      100.0%
+   Leaf Blight   99.5%
+
+INT8   val acc: 99.78%   (drop +0.00 pts)
+   Black Rot     99.5%
+   ESCA         100.0%
+   Healthy      100.0%
+   Leaf Blight   99.5%
+```
+
+- **The input scale is unchanged:** `features.0.0` spans -2.117904 to 2.640000, so its scale is
+  0.020787402987480164, as before. The export will confirm this. Unchanged, it leaves the
+  preprocessing, the camera front end and the bare-metal app's constants as they are.
+- At most 2 of the 917 val photographs are wrong, one Black Rot and one Leaf Blight. So GVLiD's val
+  accuracy is at least 312/314 (derived). Val chose the epoch, so this is a selection score, not a
+  result.
+
+#### The two test splits, scored once
+
+From `software/`, after 9bb9501, each with `--ckpt runs/mobilenetv2_grape_pv_gvlid.pth --scales
+runs/quant_scales_grape_pv_gvlid.json`:
+`evaluate.py --data ../data/grape_pv_gvlid --split test` into
+`runs/mobilenetv2_grape_pv_gvlid_test.json`, and `--data ../data/grape_pv_gvlid_pvtest` into
+`runs/mobilenetv2_grape_pv_gvlid_pvtest.json`. From the two reports:
+
+```
+                   images groups  float              int8               int8 95% CI per image  per group        int8 macro-F1
+GVLiD test           319    289   99.69% (318/319)   99.37% (317/319)   [97.74, 99.83]         [97.61, 99.84]   0.9785
+PlantVillage test    617    155   99.84% (616/617)   99.84% (616/617)   [99.09, 99.97]         [97.27, 99.99]   0.9985
+
+int8 confusion, GVLiD test (rows true; columns Black Rot, ESCA, Healthy, Leaf Blight)
+Black Rot     15    0    1    0
+ESCA           0  110    0    0
+Healthy        0    0  168    0
+Leaf Blight    1    0    0   24
+
+int8 confusion, PlantVillage test
+Black Rot    175    0    0    1
+ESCA           0  208    0    0
+Healthy        0    0   73    0
+Leaf Blight    0    0    0  160
+```
+
+The errors:
+- **GVLiD, int8:**
+  - `Black Rot/gvlid_blackrot_0101.png` is called Healthy. The float model gets it right. It is the
+    only photograph of the 319 on which int8 and float disagree.
+  - `Leaf Blight/gvlid_blight_0005.png` is called Black Rot, by the float model too.
+- **PlantVillage:** `Black Rot/86e14bdf-...___FAM_B.Rot 0399.JPG` is called Leaf Blight, by both
+  float and int8. int8 and float agree on all 617.
+
+Against the deployed model, on the same files (each report's `file_list_sha256` equals the old
+model's report's):
+
+```
+                         1b536a3033c8 (deployed)    147d289792f2 (new)
+GVLiD test, float        22.88% (73/319)            99.69% (318/319)
+GVLiD test, int8         21.94% (70/319)            99.37% (317/319)
+PlantVillage, float      99.84% (616/617)           99.84% (616/617)
+PlantVillage, int8       99.68% (615/617)           99.84% (616/617)
+int8/float disagree      GVLiD 31, PlantVillage 1   GVLiD 1, PlantVillage 0
+```
+
+**Read by DD-037's rule, fixed before training:**
+- GVLiD's int8 per-class recall, each with a 95% Wilson interval per image (derived, scratch
+  script):
+  - Black Rot 15/16 = 93.75%, [71.7, 98.9];
+  - ESCA 110/110, [96.6, 100];
+  - Healthy 168/168, [97.8, 100];
+  - Leaf Blight 24/25 = 96.00%, [80.5, 99.3].
+- Macro-F1 is 0.9785. Always answering Healthy would score 52.66% (derived).
+- Black Rot and Leaf Blight rest on 16 and 25 photographs, so their intervals reach down to 72% and
+  80%.
+
+**What the reports already say about the hardware:**
+- Both reports carry `s_logit` 7.720311e-04, because both roots share one val/. The export will
+  deploy that value, and `QP_LOGIT_SCALE` changes from 8.127818e-04.
+- The accumulator bound is 6,161,553 (24 bits) and fits `ACC_W = 26`. The deployed model's is
+  8,971,923 (25 bits). The largest values seen are 830,423 on GVLiD and 1,059,524 on PlantVillage.
+
+**What the GVLiD number does not show:**
+- **Unseen plants.** GVLiD's split groups look-alike photographs, not plants or vineyards. Its
+  metadata can't say which plant a photograph shows. The same plant can be in train and test from
+  another angle, so 99.37% is the score on photographs like GVLiD's, not on a vineyard the model
+  has never seen.
+- **Disease versus framing.** Framing and background go with the class: Healthy and ESCA are mostly
+  canopy views, Black Rot and Leaf Blight mostly close-ups (the entry above). In training, Black
+  Rot is 93% lab photographs (828 of 891). The score can't separate the disease from either.
+
+Both test splits have now been scored once with this checkpoint. These numbers are final for
+`147d289792f2`, and nothing is changed in response to them.
+
+#### Next
+
+- Commit the two reports and these records.
+- Redeploy (guide Steps 10-12) with
+  `/redeploy-model runs/mobilenetv2_grape_pv_gvlid.pth runs/quant_scales_grape_pv_gvlid.json`.
+  The golden sets follow DD-037's rule. The gates: the export's bound and cross-check, shifts below
+  64, `program.hex` unchanged, and the input scale.
+- Then the board (Steps 13-15), and the thesis numbers and text (Steps 16-18).
+
+### 2026-12-01 - The redeploy: the PlantVillage + GVLiD model on the FPGA, in simulation
+
+DD-037's redeploy, started on 2026-11-30 and finished today. `software/export/` is rebuilt from
+`mobilenetv2_grape_pv_gvlid.pth` (`147d289792f2`) with that model's own int8 scales. That is the
+checkpoint the previous entry scored. It replaces `1b536a3033c8` (DD-036) everywhere in the
+repository. The board hasn't run it yet.
+
+#### What the exporter said
+
+```
+checkpoint sha256: 147d289792f29a10b6c60618726af226f6753bd9c3c83396e85b6c31eddc2a35
+logit |max| = 21.081  ->  S_logit = 7.720311e-04 (int16)
+plan: 74 ops (53 conv/linear) -- json has 53 layers
+
+accumulator bound (provable, any input):
+  worst |acc+bias| = 6,161,553  in classifier.1  -> needs 24 signed bits
+  RTL ACC_W = 26  -> range +/-33,554,432  (5.4x margin)
+
+crosscheck on 32 val images (integer vs float vs fake-quant)...
+  agree with FLOAT     model: 32/32
+  agree with FAKE-QUANT model: 32/32
+  max |accumulator| seen: 687967 -> needs 21 signed bits (record for RTL sizing)
+```
+
+- **The logit scale is the test reports'.** Both reports carry 7.720311e-04, so the integers the
+  FPGA produces are the ones whose 99.37% (GVLiD) and 99.84% (PlantVillage) were measured.
+- **The bound moved and shrank.** It was 8,971,923 in `features.9.conv.0.0` (25 bits, 3.7×). It
+  is now 6,161,553 in `classifier.1` (24 bits, 5.4×).
+- **The export is reproducible.** The export run on 2026-11-30 was byte-identical, in all 213 files
+  `export.py` writes, to a re-run of the same command into a scratch folder.
+
+#### The golden sets
+
+DD-037's rule, written before training: for each class, the first GVLiD test photograph in
+`ImageFolder` order that the integer pipeline classifies correctly, by the scored report. The
+second clause skipped nothing: the report's two int8 errors (`gvlid_blackrot_0101`,
+`gvlid_blight_0005`) come later in file order.
+
+| set | class | logits | argmax |
+|:--|:--|:--|:--|
+| `gvlid_healthy_0002` | Healthy | -4780 -5173 19928 -9334 | 2 |
+| `gvlid_blackrot_0065` | Black Rot | 13022 -8193 -5804 1553 | 0 |
+| `gvlid_esca_0007` | ESCA | 701 8945 -6194 -3614 | 1 |
+| `gvlid_blight_0003` | Leaf Blight | 2699 -5676 -810 4153 | 3 |
+
+- The logits are the RTL's, and equal the exporter's and the C model's.
+- `gvlid_healthy_0002` is the new default. It is renamed in:
+  - the 14 testbenches that read the default set;
+  - `gen_program.py` and `make_sdcard.py`;
+  - `firmware/test/test_preproc.c`, the firmware `Makefile` and both firmware READMEs;
+  - `.gitignore` (the tracked set and the commands in its comments), `.claude/CLAUDE.md` and
+    `.claude/rules/software.md`.
+- `healthy_9111` is still tracked in git and still holds the previous model's vectors. Whether to
+  remove it is open.
+- `gvlid_blight_0003` is a low-confidence answer. `vinecam`'s softmax over `logit × QP_LOGIT_SCALE`
+  gives 74.2% Leaf Blight and 24.2% Black Rot (derived, computed as `ui.c` does). The four logits
+  are still the exact check.
+
+#### What did not change
+
+- **The RTL.** Nothing under `hardware/rtl/` was touched.
+- **The program.** `program.hex`, `program.txt` and `program.bin` are byte-identical.
+- **The input scale.** It stays 0.020787402987480164. `quant_params.h` changes only its checkpoint
+  hash and `QP_LOGIT_SCALE`, from 8.127818e-04 to 7.720311e-04.
+- **The shifts.** The largest is 48 (it was 50), and `gen_program.py`'s `0 < shift < 64` assert
+  holds.
+- **The cycle counts.**
+  - The three full-network testbenches measure 952,062 busy cycles.
+  - `accel_dma_tb` and `accel_axi_tb` measure 1,151,347 cycles from start to done, 199,285 of them
+    the weight load (17.3%).
+
+#### Verification
+
+```
+================== SUMMARY ==================
+passed : 34
+FAILED : 1
+   [ERR] accel_dma
+```
+
+All 35 testbenches pass:
+- **`accel_dma_tb` on its re-run.** In the full run it built its snapshot, then stopped on
+  `Could not remove the obj directory: ... being used by another process`. It passed unchanged on
+  the re-run:
+  `ALL PASS  (6895780 elements bit-exact vs the software model, 64 ops, one whole inference, weights over AXI4)`.
+- **The three full-network testbenches** are bit-exact over 6,895,780 elements on
+  `gvlid_healthy_0002`.
+- **`accel_tb` on the other three sets** is bit-exact too, with `program_ops.svh` regenerated per
+  set and then the default put back.
+  - The Leaf Blight run was stopped by a shutdown on 2026-11-30 and run again today:
+    `[ok ] logits  2699 -5676 -810 4153  bit-exact`.
+
+The other checks:
+- The C model matches 66/66 layers on each of the four sets, and its unit tests pass.
+- `gen_preproc_vectors.py` is bit-exact on every set. `test_preproc` reads `gvlid_healthy_0002`:
+  17 checks, 0 failed.
+- None of the old model's scalars, logits or sha is typed into a testbench, the RTL, the firmware,
+  the scripts or the C model (grep).
+
+Two failures, neither the design's:
+1. **`make -C firmware test` failed to link** (`undefined reference to accel_strerror`).
+   - Strawberry Perl's 64-bit gcc 13.2 now comes before `C:\MinGW\bin` in PATH.
+   - The incremental build therefore linked a fresh x86-64 `preproc.o` (rebuilt because
+     `quant_params.h` changed) with the i386 `accel_drv.o` of 2026-10-22.
+   - Rebuilt everything with the project's MinGW 6.3 (`PATH="/c/MinGW/bin:$PATH" make -B -C
+     firmware test`): all firmware tests pass.
+   - The Linux-side host tests passed with either compiler.
+2. **`sed -i` rewrote the 14 renamed testbenches with LF line endings.** They are restored to CRLF,
+   and the diff is the 29 path lines.
+
+#### Staged for the board, not run
+
+- `build/sdcard*/` is restaged with the four sets:
+  - each `EXPECTED.txt` names `147d289792f2` and the logits above;
+  - each `image_rgb.bin` is 196,608 bytes and each `image_q8.bin` 150,528.
+- `vinecam` is rebuilt with the new `QP_LOGIT_SCALE`. It is 842,688 bytes, as before.
+- The lab guide (artifact, version 11) has the new known answers, worked out the way the board code
+  computes them:
+  - XSCT `RESULT_LO` `0xEBCBED54` and `RESULT_HI` `0xDB8A4DD8`;
+  - the UART frame checksum `0x010827eb`;
+  - the softmax example.
+
+  The checksum method reproduces the old guide's `0x018965a1` from `healthy_9111`'s vector.
+
+#### The thesis numbers
+
+`scripts/thesis_numbers.py` now reads four test reports:
+- **`\thAcc*`:** the deployed model on PlantVillage's test split. Same meaning as before, so the
+  text that quotes it stays true.
+- **`\thAccGv*`:** the deployed model on GVLiD's test split.
+- **`\thAccPrev*` and `\thAccGvBase*`:** the previous model on each.
+
+The groups are "Leaf" or "Group" in the macro names, and each report adds the always-majority score.
+
+- `numbers.tex` has 545 macros, up from 282. All the old names survive, and no WARNING line
+  appears: `\thCkptSha` and `\thAccCkptSha` are both `147d289792f2`.
+- The accumulator macros replay the new export: 6,161,553, 24 bits, `classifier.1`, 5.4×.
+- The verification block of `manual_numbers.tex` is re-dated. Its values didn't change.
+- The thesis builds: 85 pages, no errors, no undefined references.
+- The prose that describes the dataset ("trained on PlantVillage") is not updated yet.
+
+Not done: **the board re-run.** The board results of 2026-10-07 and 2026-10-22 are the model's from
+before both redeploys (`268f85f714d3`). They stay labelled that way, and as `TODO(BOARD)` in the
+thesis.
+
+#### Next
+
+- Commit the redeploy as one change.
+- The board: the C4 known answers, `--repeat 100`, and the live camera with its console saved.
+- The thesis text on the dataset (guide Step 17).
+- Then the ONNX file, the Pi and the Nano, with `147d289792f2`.
+
+### 2026-12-02 - The Raspberry Pi 4 runs the deployed model: the C model bit-exact on all 936 test images, ONNX Runtime int8 at 21.51 ms
+
+DD-036's first edge device. The Raspberry Pi 4 ran `147d289792f2` three ways from one bundle:
+- ONNX Runtime FP32, four threads;
+- ONNX Runtime's own int8, four threads;
+- the bit-exact C model, one thread.
+
+Every number below is measured and comes from four reports in `software/runs/`, unless it is
+marked derived. Each report was copied unchanged; the copies in `software/runs/` hash the same as
+the files taken off the Pi. Power was not measured: there was no meter (DD-038).
+
+#### The PC side, 2026-12-01
+
+`software/edge/prepare_edge.py` (committed in 66348ef) built the ONNX files and the bundle, and
+wrote `mobilenetv2_grape_pv_gvlid_onnx_check.json`. Its fields:
+
+```
+generated 2026-12-01T16:44:52+02:00, commit 66348ef, ckpt 147d289792f2 (8 artifacts name it)
+gvlid_test: preprocess = torchvision 319/319, int8 input = export's 319/319, both reports reproduced,
+            ORT FP32 argmax = PyTorch 319/319, max |logit diff| 1.335e-05
+pv_test:    preprocess = torchvision 617/617, int8 input = export's 617/617, both reports reproduced,
+            ORT FP32 argmax = PyTorch 617/617, max |logit diff| 1.144e-05
+golden sets: 4, int8 input and int16 logits equal to the integer pipeline's
+onnx_fp32: opset 13, 8,889,148 bytes, sha256 5ec492d117f40f9b...
+onnx_int8: 2,605,081 bytes, sha256 6bbb59c0553c2203..., QDQ, per-channel QInt8/QInt8, MinMax,
+           320 training images, seed 42
+preflight_val (917 images, x86-64): ORT FP32 99.78%, ORT int8 99.78%, int8 = FP32 on 917
+bundle: 1,511 hashed files, manifest sha256 d9e8d2919080094e..., tar 172,337,730 bytes, sha256 929a00f92eb0ff4c...
+```
+
+The pre-flight is on val/, the selection data. The device's test-split runs are the result.
+
+#### The board and the conditions
+
+- **Board:** Raspberry Pi 4 Model B Rev 1.5 (`c03115`), 4 GB, `arm_freq` 1800 MHz.
+- **OS:** Raspberry Pi OS Lite 64-bit (trixie), image 2026-12-01, kernel `6.18.60+rpt-rpi-v8`, `aarch64`/`arm64`.
+- **Software:** Python 3.13.5, onnxruntime 1.32.0, numpy 2.2.3, Pillow 11.1.0 (the PC's versions,
+  pinned), gcc 14.2.0 (`-std=c11 -Wall -Wextra -O2`).
+- **Every run:**
+  - the `performance` governor before and after;
+  - the ARM clock at 1800 MHz;
+  - `throttled 0x0` before, after the latency phase and at the end;
+  - a load average of 0.00-0.11 at the start.
+- **Temperature:** from 31.6-33.1 °C to 58.4 °C (ONNX Runtime) and 42.3 °C (C model).
+- **Each report names** the checkpoint `147d289792f2`, the bundle commit `66348ef` and the bundle
+  manifest `d9e8d2919080094e...`. That manifest hash is the one in the PC's check report.
+
+#### Results
+
+| run | GVLiD test | PlantVillage test | inference, median / p95 | end to end, median / p95 |
+|:--|:--|:--|:--|:--|
+| ONNX Runtime FP32, 4 threads | 318/319 = 99.69% | 616/617 = 99.84% | 43.99 / 44.22 ms | 47.89 / 48.44 ms |
+| ONNX Runtime int8, 4 threads | 318/319 = 99.69% | 616/617 = 99.84% | 21.51 / 21.61 ms | 25.25 / 25.35 ms |
+| C model int8, 1 thread | 317/319 = 99.37% | 616/617 = 99.84% | 555.50 / 556.89 ms | not measured |
+
+- **Latency:**
+  - ONNX Runtime: 50 warm-up runs, then 1,000 timed runs per definition.
+  - C model: 5 warm-up runs, then 500 timed runs.
+  - All on one image, `gvlid_healthy_0002`'s photograph, at batch 1. Every raw time is in the
+    reports.
+- **The definitions** are in each report and in DD-038:
+  - "inference" is `session.run` on a ready tensor, or `run_inference` on the ready int8 input;
+  - "end to end" adds preprocessing and the argmax, starting from the decoded 256 × 256 image in
+    memory.
+- **ONNX Runtime FP32** answers like PyTorch on 319/319 and 617/617 images. Its largest logit
+  difference equals the PC's to four digits.
+- **ONNX Runtime's int8** answers like its FP32 on all 936 images (derived from the two reports'
+  predictions). Its logits differ from PyTorch's by up to 1.43 (GVLiD) and 4.38 (PlantVillage).
+- **ONNX Runtime vs the integer pipeline.** Both ONNX Runtime runs disagree with the project's
+  integer pipeline on one image, `gvlid_blackrot_0101`. ONNX Runtime gets it right; the integer
+  pipeline calls it Healthy. ONNX Runtime's int8 is a different quantisation (DD-036), so this is
+  expected.
+- **Speed-ups (derived from the medians):**
+  - int8 is 2.05× faster than FP32 for inference and 1.90× end to end;
+  - ONNX Runtime's int8 on four threads is 25.8× faster than the C model on one.
+- **Preprocessing** adds 3.89 ms (FP32) and 3.73 ms (int8) to the median (derived). File decoding
+  is timed apart, in the accuracy phase (int8 run): 5.57 ms per GVLiD PNG and 1.75 ms per
+  PlantVillage JPEG.
+
+The C model on the Pi, the "same arithmetic" row (`..._rpi4_cmodel_int8.json`):
+
+```
+golden: gvlid_healthy_0002   66/66 layers, logits [-4780, -5173, 19928, -9334]  ok
+        gvlid_blackrot_0065  66/66 layers, logits [13022, -8193, -5804, 1553]   ok
+        gvlid_esca_0007      66/66 layers, logits [701, 8945, -6194, -3614]     ok
+        gvlid_blight_0003    66/66 layers, logits [2699, -5676, -810, 4153]     ok
+gvlid_test: q8_hash_mismatches [], logits_equal_to_int_pipeline 319 (of 319)
+pv_test:    q8_hash_mismatches [], logits_equal_to_int_pipeline 617 (of 617)
+latency: last_logits [-4780, -5173, 19928, -9334], last_logits_equal true
+```
+
+- **Bit-exact on a second CPU.** The integer pipeline gives the same int16 logits on ARM, under
+  gcc 14.2, as on the PC. Its accuracy is therefore the committed int8 reports' by construction.
+- **Wrong images:**
+  - the C model: `gvlid_blackrot_0101` (called Healthy), `gvlid_blight_0005` (Black Rot) and one
+    PlantVillage Black Rot photograph (Leaf Blight);
+  - ONNX Runtime: the last two.
+- **The C model's 555.50 ms** describes the reference code as written: one core, plain C loops,
+  and about 66 buffers allocated per inference inside the timed call (found in the 2026-12-01
+  review). It is not the best a CPU can do with this arithmetic.
+- **Run times (derived from the reports' timestamps):**
+  - FP32 2 min 26 s, int8 1 min 18 s, C model 7 min 28 s;
+  - the accuracy phase on four `bench` processes: 46 s (GVLiD) and 89 s (PlantVillage).
+  - The lab guide had estimated "about an hour" for Part D.
+
+#### What went wrong on the way
+
+- **The SD card that came with the Pi** held Raspberry Pi OS from 2022-01-28 (bullseye, desktop,
+  32-bit kernels, Python 3.9). It had no SSH and no Wi-Fi set up. It was re-flashed with Lite
+  64-bit, since ONNX Runtime has no 32-bit wheels.
+- **The card was write-protected in the laptop's SD slot at first** (`IsReadOnly: True`, "The
+  media is write protected"). The flash then went through; the cause wasn't confirmed.
+- **After a reboot, `vinepi.local` stopped resolving** on the PC, with NordVPN connected. The cause
+  wasn't confirmed. The Pi was found at 192.168.1.202 by its Raspberry Pi MAC prefix and reached
+  with `ssh -o HostKeyAlias=vinepi.local`, so the saved host key still checks it.
+- **Operator slips, each caught by the scripts or the shell:**
+  - running from `~` instead of the bundle;
+  - `--power-seconds off`, which isn't a number;
+  - a new session without the venv: `ModuleNotFoundError: numpy`;
+  - copying the C model's report before it was written.
+- **A smoke report** (`..._ort_fp32_t4_smoke.json`, `--limit`) stays out of `software/runs/`, as
+  intended.
+
+#### Not done
+
+- **Power.** No wall-plug meter. Every report has `"power": null`. The supervisor is being asked
+  whether the lab has a meter (DD-038).
+- **ONNX Runtime on one thread** (guide D5), the like-for-like per-core row against the C model.
+- **The Jetson Nano.**
+- **The thesis.** The comparison macros are not generated yet. The `TODO(COMPARISON)` comments in
+  `introduction.tex` and `related_work.tex` still say nothing is measured.
+
+#### Next
+
+- Decide DD-038 (proposed today). Accepted 2026-12-03.
+- Correct the "end to end" sentence in `software/edge/bench_ort.py` and `software/edge/README.md`.
+  It says the Pi's figure starts where the FPGA's does, and it doesn't. Done 2026-12-03.
+- Commit the four reports as `runs: ...`.
+- Power with a meter; optionally D5; then the Nano.

@@ -17,31 +17,34 @@
 % ===========================================================================
 
 % --- verification ---------------------------------------------------------
-% Re-measured after DD-036's redeploy, on the leaf-split model (2026-10-22/23):
-% the counts did not move, the images did.
-% [MEASURED] accel_tb, end-to-end run, 2026-09-22; again on 2026-10-22/23 with
-% the redeployed model, in accel_tb, accel_dma_tb and accel_axi_tb. Element
+% Re-measured after DD-036's redeploy, on the leaf-split model (2026-10-22/23),
+% and after DD-037's, on the PlantVillage + GVLiD model 147d289792f2
+% (2026-11-30/12-01): the counts did not move, the images did.
+% [MEASURED] accel_tb, end-to-end run, 2026-09-22; again on 2026-10-22/23 and on
+% 2026-11-30 with the redeployed models, in accel_tb, accel_dma_tb and accel_axi_tb. Element
 % count of the full-network comparison against the golden vectors. It counts
 % elements, not values, so a retrain cannot move it.
 \newcommand{\thElements}{6\,895\,780}
 % [MEASURED] scripts/gen_program.py output, software/export/program.txt.
 \newcommand{\thInstructions}{64}
 % [MEASURED] scripts/run_all_sims.sh, all 35 passing on 2026-10-23 with the
-% redeployed model. (31 as of 2026-09-24; DD-030 and DD-031 added wgt_dma_tb,
+% leaf-split model, and on 2026-11-30 with 147d289792f2 (accel_dma_tb on a re-run
+% after an xelab file lock). (31 as of 2026-09-24; DD-030 and DD-031 added wgt_dma_tb,
 % accel_dma_tb, axi_lite_csr_tb and accel_axi_tb on 2026-09-25.)
 \newcommand{\thTestbenches}{35}
-% [MEASURED] accel_tb bit-exact on each of the four golden sets, 2026-10-23:
-% healthy_9111, blackrot_0346, esca_1744 and blight_4740 - for each class, the
-% first test-split photograph in file order that the integer pipeline gets
-% right (DD-036). One image per class, so all four argmax outcomes are
-% exercised. (Until the redeploy the four were images the leaf-split model
+% [MEASURED] accel_tb bit-exact on each of the four golden sets, 2026-11-30/12-01:
+% gvlid_healthy_0002, gvlid_blackrot_0065, gvlid_esca_0007 and gvlid_blight_0003 -
+% for each class, the first GVLiD test photograph in file order that the integer
+% pipeline gets right (DD-037). One image per class, so all four argmax outcomes
+% are exercised. (On 2026-10-23 the four were PlantVillage test photographs,
+% healthy_9111 and three more (DD-036); before that, images the leaf-split model
 % had been trained or validated on.)
 \newcommand{\thImagesVerified}{4}
 
 % --- throughput -----------------------------------------------------------
 % [MEASURED] feeders-busy cycle count of one inference: accel_tb, accel_dma_tb
-% and accel_axi_tb all print 952,062, on 2026-09-25 and again on 2026-10-22
-% with the redeployed model - the schedule does not depend on the weights.
+% and accel_axi_tb all print 952,062, on 2026-09-25, again on 2026-10-22 and on
+% 2026-11-30 with the redeployed models - the schedule does not depend on the weights.
 % (The first measurement, 2026-09-13, was 951,833: before the pipelining of
 % Chapter~\ref{chap:timing} changed the pipeline and drain depths. This macro
 % carried that stale value until 2026-10-22; the figures derived from it round
@@ -86,8 +89,9 @@
 % on the A53 from LOAD_IMAGE to the result - the image DMA plus the whole run.
 % The only on-board timing there is: the accelerator has no cycle-counter
 % register, and the bare-metal app prints no time. Blobs: the export of the
-% PREVIOUS checkpoint, 268f85f714d3 - not \thCkptSha, which has named the
-% leaf-split checkpoint since the 2026-10-23 redeploy (DD-036).
+% checkpoint from before both redeploys, 268f85f714d3 - not \thCkptSha, which
+% names 147d289792f2 since the 2026-12-01 redeploy (DD-037), and named the
+% leaf-split 1b536a3033c8 from 2026-10-23 (DD-036).
 % TODO(BOARD): re-measure with the redeployed model. The spread is +-3 us,
 % because the schedule does not depend on the data.
 \newcommand{\thBoardMs}{6.659}
@@ -97,7 +101,8 @@
 % [MEASURED] same run: the CPU's copy of one 150,528-byte tensor into the
 % uncached DMA region, per image.
 \newcommand{\thBoardCopyMs}{0.160}
-% [MEASURED] accel_dma_tb, 2026-09-25 (docs/lab_notebook.md): start to done in
+% [MEASURED] accel_dma_tb, 2026-09-25 (docs/lab_notebook.md), unchanged on
+% 2026-10-22 and 2026-11-30 with the redeployed models: start to done in
 % simulation, weight loads included. The image is loaded BEFORE start, so it
 % is not in this figure.
 \newcommand{\thSimStartDone}{1\,151\,347}

@@ -28,9 +28,23 @@ TEST_SRCS = $(wildcard $(TESTDIR)/*.c)
 TEST_OBJS = $(patsubst $(TESTDIR)/%.c,$(TESTBUILD)/%.o,$(TEST_SRCS))
 TEST_BINS = $(patsubst $(TESTDIR)/%.c,$(TESTBUILD)/%$(EXE),$(TEST_SRCS))
 
-DEPS      = $(APP_OBJS:.o=.d) $(TEST_OBJS:.o=.d)
+# ---- bench: the C model as a benchmark (bench/bench.c, DD-036) ----
+BENCHDIR  = bench
+BENCH_OBJ = $(BUILD)/bench.o
+BENCH     = $(BUILD)/bench$(EXE)
+
+DEPS      = $(APP_OBJS:.o=.d) $(TEST_OBJS:.o=.d) $(BENCH_OBJ:.o=.d)
 
 all: $(TARGET)
+
+bench: $(BENCH)
+
+$(BENCH): $(BENCH_OBJ) $(LIB_OBJS)
+	$(CC) $(CFLAGS) -o $@ $^
+
+# CFLAGS go in as a string, so every benchmark run can say how it was compiled
+$(BENCH_OBJ): $(BENCHDIR)/bench.c | $(BUILD)
+	$(CC) $(CFLAGS) $(INCLUDES) -DBENCH_CFLAGS='"$(CFLAGS)"' -c $< -o $@
 
 $(TARGET): $(APP_OBJS)
 	$(CC) $(CFLAGS) -o $@ $^
@@ -62,8 +76,8 @@ $(TESTBUILD):
 	mkdir -p $(TESTBUILD)
 
 clean:
-	rm -f $(APP_OBJS) $(TEST_OBJS) $(TEST_BINS) $(TARGET) $(DEPS) $(LOG)
+	rm -f $(APP_OBJS) $(TEST_OBJS) $(TEST_BINS) $(TARGET) $(BENCH_OBJ) $(BENCH) $(DEPS) $(LOG)
 
 -include $(DEPS)
 
-.PHONY: all test clean
+.PHONY: all test bench clean

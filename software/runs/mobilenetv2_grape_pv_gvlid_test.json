@@ -1,0 +1,190 @@
+{
+  "split": "test",
+  "data": "grape_pv_gvlid",
+  "file_list_sha256": "4ce8af36c40babcbbd4fded3e8464fb92924dd0ce5153b54e7875ae4f1332bd3",
+  "images": 319,
+  "groups": 289,
+  "classes": [
+    "Black Rot",
+    "ESCA",
+    "Healthy",
+    "Leaf Blight"
+  ],
+  "ckpt": "runs/mobilenetv2_grape_pv_gvlid.pth",
+  "ckpt_sha256": "147d289792f29a10b6c60618726af226f6753bd9c3c83396e85b6c31eddc2a35",
+  "ckpt_best_val_acc": 0.9978189749182116,
+  "ckpt_best_epoch": 18,
+  "ckpt_trained_on": "grape_pv_gvlid",
+  "float": {
+    "accuracy": 0.9968652037617555,
+    "correct": 318,
+    "images": 319,
+    "ci95_per_image": [
+      0.9824596897896699,
+      0.9994464169986658
+    ],
+    "ci95_per_leaf": [
+      0.9812109251583057,
+      0.9994838469255438
+    ],
+    "macro_f1": 0.987322201607916,
+    "per_class": {
+      "Black Rot": {
+        "precision": 0.9411764705882353,
+        "recall": 1.0,
+        "f1": 0.9696969696969697,
+        "support": 16,
+        "groups": 14
+      },
+      "ESCA": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 110,
+        "groups": 108
+      },
+      "Healthy": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 168,
+        "groups": 143
+      },
+      "Leaf Blight": {
+        "precision": 1.0,
+        "recall": 0.96,
+        "f1": 0.9795918367346939,
+        "support": 25,
+        "groups": 24
+      }
+    },
+    "confusion": [
+      [
+        16,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        110,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        168,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        24
+      ]
+    ],
+    "errors": [
+      {
+        "file": "Leaf Blight/gvlid_blight_0005.png",
+        "true": "Leaf Blight",
+        "pred": "Black Rot"
+      }
+    ]
+  },
+  "generated": "2026-11-30",
+  "commit": "9bb9501",
+  "scales": "runs/quant_scales_grape_pv_gvlid.json",
+  "scales_sha256": "dff7c02afb849c24cb839cc0db7bebac0b65a8363c3402a42c306a43942dbcd7",
+  "s_logit": 0.0007720311385731667,
+  "acc_bound": 6161553,
+  "acc_bound_bits": 24,
+  "rtl_acc_w": 26,
+  "acc_bound_fits": true,
+  "max_abs_acc_seen": 830423,
+  "int8": {
+    "accuracy": 0.9937304075235109,
+    "correct": 317,
+    "images": 319,
+    "ci95_per_image": [
+      0.9774321511324913,
+      0.9982789644458234
+    ],
+    "ci95_per_leaf": [
+      0.9761327534993239,
+      0.9983746698647539
+    ],
+    "macro_f1": 0.9785311194210622,
+    "per_class": {
+      "Black Rot": {
+        "precision": 0.9375,
+        "recall": 0.9375,
+        "f1": 0.9375,
+        "support": 16,
+        "groups": 14
+      },
+      "ESCA": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 110,
+        "groups": 108
+      },
+      "Healthy": {
+        "precision": 0.9940828402366864,
+        "recall": 1.0,
+        "f1": 0.9970326409495549,
+        "support": 168,
+        "groups": 143
+      },
+      "Leaf Blight": {
+        "precision": 1.0,
+        "recall": 0.96,
+        "f1": 0.9795918367346939,
+        "support": 25,
+        "groups": 24
+      }
+    },
+    "confusion": [
+      [
+        15,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        110,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        168,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        24
+      ]
+    ],
+    "errors": [
+      {
+        "file": "Black Rot/gvlid_blackrot_0101.png",
+        "true": "Black Rot",
+        "pred": "Healthy"
+      },
+      {
+        "file": "Leaf Blight/gvlid_blight_0005.png",
+        "true": "Leaf Blight",
+        "pred": "Black Rot"
+      }
+    ]
+  },
+  "int8_float_disagree": [
+    "Black Rot/gvlid_blackrot_0101.png"
+  ]
+}

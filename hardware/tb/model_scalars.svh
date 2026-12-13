@@ -2,30 +2,30 @@
 // The per-tensor requantize scalars of every res_add and gap op, from
 // software/export/manifest.json, for the layer testbenches that drive one.
 //
-// checkpoint : 1b536a3033c85a3abcc624a6374bc9519d804d1d94e0cff4adc093f5df96693d
+// checkpoint : 147d289792f29a10b6c60618726af226f6753bd9c3c83396e85b6c31eddc2a35
 //
 // Include this INSIDE the module:
 //     `include "model_scalars.svh"
 
-localparam integer MS_FEATURES_3_ADD_M0    = 1947355764;
+localparam integer MS_FEATURES_3_ADD_M0    = 1290720852;
 localparam integer MS_FEATURES_3_ADD_SHIFT = 31;
-localparam integer MS_FEATURES_5_ADD_M0    = 2047844699;
+localparam integer MS_FEATURES_5_ADD_M0    = 1748943146;
 localparam integer MS_FEATURES_5_ADD_SHIFT = 31;
-localparam integer MS_FEATURES_6_ADD_M0    = 1778563382;
+localparam integer MS_FEATURES_6_ADD_M0    = 2053540303;
 localparam integer MS_FEATURES_6_ADD_SHIFT = 31;
-localparam integer MS_FEATURES_8_ADD_M0    = 1930711910;
+localparam integer MS_FEATURES_8_ADD_M0    = 1824501412;
 localparam integer MS_FEATURES_8_ADD_SHIFT = 31;
-localparam integer MS_FEATURES_9_ADD_M0    = 1868855268;
+localparam integer MS_FEATURES_9_ADD_M0    = 1929000817;
 localparam integer MS_FEATURES_9_ADD_SHIFT = 31;
-localparam integer MS_FEATURES_10_ADD_M0    = 1950506572;
+localparam integer MS_FEATURES_10_ADD_M0    = 1989758974;
 localparam integer MS_FEATURES_10_ADD_SHIFT = 31;
-localparam integer MS_FEATURES_12_ADD_M0    = 1982491463;
+localparam integer MS_FEATURES_12_ADD_M0    = 1861308532;
 localparam integer MS_FEATURES_12_ADD_SHIFT = 31;
-localparam integer MS_FEATURES_13_ADD_M0    = 1163510426;
+localparam integer MS_FEATURES_13_ADD_M0    = 1919770747;
 localparam integer MS_FEATURES_13_ADD_SHIFT = 31;
-localparam integer MS_FEATURES_15_ADD_M0    = 1279886438;
+localparam integer MS_FEATURES_15_ADD_M0    = 1161892498;
 localparam integer MS_FEATURES_15_ADD_SHIFT = 31;
-localparam integer MS_FEATURES_16_ADD_M0    = 2113565715;
+localparam integer MS_FEATURES_16_ADD_M0    = 2097029669;
 localparam integer MS_FEATURES_16_ADD_SHIFT = 32;
-localparam integer MS_AVGPOOL_M0    = 2055390192;
+localparam integer MS_AVGPOOL_M0    = 1884642095;
 localparam integer MS_AVGPOOL_SHIFT = 36;

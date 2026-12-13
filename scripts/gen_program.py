@@ -43,11 +43,11 @@ MANIFEST = os.path.join(ROOT, "software", "export", "manifest.json")
 OUT_DIR = os.path.join(ROOT, "software", "export")
 #  NOT image_1: that set has no ckpt_sha256 (it predates the field and the
 #  2026-07 retrain), so the check in emit_tb_include cannot verify it and now
-#  refuses it. healthy_9111 is the first test-split photograph of the healthy
-#  class (DD-036: the golden sets are held-out images of the deployed model),
-#  and it is the set the RTL testbenches compare against - lin_datapath_tb's
-#  expected logits are its logits.
-DEFAULT_GOLDEN_DIR = os.path.join(ROOT, "software", "golden", "healthy_9111")
+#  refuses it. gvlid_healthy_0002 is the first GVLiD test photograph of the
+#  healthy class (DD-036, DD-037: the golden sets are held-out images of the
+#  deployed model), and it is the set the RTL testbenches compare against -
+#  lin_datapath_tb's expected logits are its logits.
+DEFAULT_GOLDEN_DIR = os.path.join(ROOT, "software", "golden", "gvlid_healthy_0002")
 TB_INCLUDE = os.path.join(ROOT, "hardware", "tb", "program_ops.svh")
 TB_SCALARS = os.path.join(ROOT, "hardware", "tb", "model_scalars.svh")
 
