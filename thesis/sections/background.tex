@@ -93,14 +93,26 @@
 %            \thAxiDataW, \thAxiMaxBurst, \thAxiOutst and \thAxiBurstKB (from
 %            accel_axi.v and wgt_dma.v), \thClkBoard. The 200 MHz is the
 %            request of make_bd.tcl's table, not a result.
+% SOURCES (Section 3.6): a draft the author had written with another assistant,
+%            reviewed on 2026-12-13 and revised the same day by the author.
+%            Checked that day (pages in references.bib): Zhang et al. (the
+%            full paper), Guo et al. (arXiv v3, Section 5.2.1) and Ma et al.'s
+%            FPGA'17 slides; Ma et al.'s paper and the CACM text of Williams et
+%            al. could not be opened (see their entries). The idle-units
+%            sentence cites Guo et al., the source that states it.
+%          The design's side: DD-013 and DD-014 (Tm x Tn = 32 x 16, Tc = 16;
+%            the values are left to Chapter 6), mac_lane.v (an adder tree over
+%            Tn, activations broadcast to the Tm lanes), dw_array.v (Tc x 9
+%            multipliers, no tree and no broadcast across channels),
+%            wgt_dma.v (each op loads the full weight rectangle) and
+%            wgt_buffer.v (sized for features.18.0, 800 of 1024 entries; the
+%            depthwise and stem buffers likewise hold a whole layer). The
+%            24 / 32 / 75% example is a worked example of
+%            Equation (eq:unroll-util), not a result of this work.
+%          docs/controller_design.md (Greek) has the design's roofline, which
+%            Section 5.7.2 presents; it counts MACs, as Section 3.6.2 says.
 %
-% STATUS ON 2026-12-13: Section 3.6 below is still the outline of the previous
-% draft; the author rewrites it next. Its sources:
-%          docs/controller_design.md (Greek - the roofline and the parallelism
-%            study are here; reuse the Greek text for the extended summary
-%            rather than translating twice)
-%          docs/references/wp486-deep-learning-int8.pdf, ug579-ultrascale-dsp.pdf,
-%            ug1085-zynq-ultrascale-trm.pdf
+% STATUS ON 2026-12-13: every section of this chapter is the author's v2 text.
 %
 % DISCIPLINE FOR THIS CHAPTER: background earns its place only where a later
 % chapter depends on it. Every subsection below should end up cited from
@@ -1034,14 +1046,82 @@ splitting any burst into a sequence of single-beat transactions~\cite{xilinx_pg2
 \section{Design Principles of CNN Accelerators}
 \label{sec:accel-principles}
 
+A convolutional layer (Equation~\eqref{eq:conv}) is a set of nested loops over output
+channels, input channels, output positions and kernel positions. An accelerator design
+decides which of these loops run in parallel in hardware and how much of the data is kept
+on chip at a time. This section introduces the two tools used for these decisions: loop
+unrolling and tiling (Section~\ref{sec:tiling}) and the roofline model
+(Section~\ref{sec:roofline}).
+
 \subsection{Loop Tiling and Unrolling}
 \label{sec:tiling}
-% [zhang2015optimizing], [ma2017optimizing]. Define Tm, Tn, Tc in the notation
-% Section~\ref{sec:pw-array} uses, so DD-013 (32x16) and DD-014 (Tc=16) can be stated
-% as choices in that space rather than re-derived.
+
+Unrolling a loop executes several of its iterations in parallel on separate arithmetic
+units, whereas tiling splits a loop into blocks, or tiles, so that the data that one tile
+needs fit into the on-chip buffers~\cite{zhang2015optimizing, ma2017optimizing}. The
+number of MAC units is the product of the unrolling factors, and each factor can be no
+larger than the corresponding tile, which in turn can be no larger than the loop
+itself~\cite{ma2017optimizing}. The choice of loops to unroll also determines how the data
+are reused. Unrolling the loop over input channels needs an adder tree that sums the
+products of the parallel channels, while unrolling the loop over output channels lets
+every input pixel be used by several MAC units at once~\cite{ma2017optimizing}. The
+pointwise array of this thesis does both: each of its lanes sums the products of several
+input channels in an adder tree, and the input pixels of each step are broadcast to all
+lanes.
+
+Unrolling is efficient only when the unrolling factor divides the number of iterations. A
+loop of $L$ iterations unrolled by a factor $P$ takes $\lceil L/P \rceil$ steps, and when
+$P$ does not divide $L$, some units are idle in the last step~\cite{guo2019survey}. The
+utilisation of the loop is then
+\begin{equation}
+  U = \frac{L}{P \cdot \lceil L/P \rceil}
+  \label{eq:unroll-util}
+\end{equation}
+and the utilisation of a whole layer is the product of the utilisations of its unrolled
+loops~\cite{guo2019survey}. For example, a layer with 24 output channels, whose
+output-channel loop is unrolled by 32, keeps at most 75\% of the MAC units busy.
+
+This thesis writes the unrolling factors as $T_m$, $T_n$ and $T_c$, after the parameters
+\file{TM}, \file{TN} and \file{TC} of its RTL. The pointwise array unrolls $T_m$ output
+channels and $T_n$ input channels, so it contains $T_m \cdot T_n$ MAC units; the depthwise
+engine unrolls $T_c$ channels together with the $3 \times 3$ kernel window. Because a
+depthwise convolution computes each output channel from its own input channel
+(Section~\ref{sec:dwsep}), an input pixel is never shared between channels, unlike in the
+pointwise array, where every input pixel is used by all $T_m$ lanes. $T_m$ and $T_n$ have
+the same meaning as in Zhang et al., although they use $T_c$ for a tile of output
+columns~\cite{zhang2015optimizing}; in this thesis, $T_c$ counts depthwise channels.
+Chapter~\ref{chap:architecture} chooses the values of these factors
+(Sections~\ref{sec:pw-array} and~\ref{sec:dw-engine}). Tiling plays a smaller role here
+than in designs that keep the feature maps in external memory, because the activations
+stay on chip and only the weights and the requantisation parameters are loaded from DDR,
+layer by layer (Section~\ref{sec:memory}). Each weight buffer holds all the weights of one
+layer, so neither the weights nor the activations have to be tiled to fit on chip; the
+channel loops are only stepped in blocks of the unrolling factors.
 
 \subsection{The Roofline Model}
 \label{sec:roofline}
-% [williams2009roofline]. docs/controller_design.md already contains the
-% roofline for this design; Section~\ref{sec:roofline-analysis} presents the result,
-% so keep this to the model itself.
+
+The roofline model of Williams et al.\ bounds the performance of a computation by two
+properties of the machine: its peak computational performance and the bandwidth of its
+external memory~\cite{williams2009roofline}. A computation is characterised by its
+operational intensity $\mathit{OI}$, the number of operations per byte of DRAM
+traffic~\cite{williams2009roofline}, and its attainable performance is
+\begin{equation}
+  P_{\mathrm{att}} = \min\bigl(P_{\mathrm{peak}},\; \mathit{OI} \cdot B\bigr)
+  \label{eq:roofline}
+\end{equation}
+where $P_{\mathrm{peak}}$ is the peak computational performance and $B$ the peak memory
+bandwidth~\cite{williams2009roofline}. Plotted against $\mathit{OI}$, the two terms form
+a sloped and a flat roof, which meet at the ridge point $\mathit{OI} =
+P_{\mathrm{peak}} / B$, the minimum operational intensity at which the peak performance
+can be reached~\cite{williams2009roofline}. A computation to the left of the ridge point
+is memory-bound, and one to the right is compute-bound~\cite{williams2009roofline}.
+
+Zhang et al.\ applied the model to FPGA accelerators for CNNs. In their analysis, the
+unrolling factors set the computational roof, reduced by the utilisation of
+Equation~\eqref{eq:unroll-util}, and the tiling sets the operational intensity, which
+they call the computation-to-communication ratio~\cite{zhang2015optimizing}. They count
+each MAC as two operations~\cite{zhang2015optimizing}; this thesis counts MACs, so
+$P_{\mathrm{att}}$ is measured in MACs per second and $\mathit{OI}$ in MACs per byte, and
+$P_{\mathrm{peak}}$ is the number of MAC units multiplied by the clock frequency.
+Section~\ref{sec:roofline-analysis} places the accelerator of this thesis on this model.

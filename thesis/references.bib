@@ -467,6 +467,19 @@
 
 % --- FPGA CNN accelerators ------------------------------------------------
 
+% Chapter 3 (v2), Section 3.6, checked 2026-12-13 against the full paper (the
+% copy on the Cambridge ACS reading list). Attainable performance = min(
+% computational roof, CTC ratio x BW), Eq. (1), and "An implementation can be
+% either computation-bounded or memory-bounded" (p. 163); loop tiling into tile
+% and point loops, with Code 1's `col` running over the C output columns, so Tc
+% tiles the output columns (p. 164); Table 2 and Fig. 6 (the output-map loop is
+% irrelevant to input_fm, i.e. a broadcast), Fig. 7 (an adder tree over Tn),
+% Eq. (2) (Tm <= M, Tn <= N, Tm x Tn <= # of PEs) and Eq. (3), where "the
+% computational roof is a function of Tm and Tn", with ceil(M/Tm) x ceil(N/Tn)
+% steps and 2 x R x C x M x N x K x K operations (p. 165); the CTC ratio from
+% the tile sizes, Eq. (4) (p. 166); "The two-level unrolled loops (Tm, Tn)"
+% (p. 167); "each multiply-accumulate operation contains two integer
+% operations" (p. 169).
 @inproceedings{zhang2015optimizing,
   author    = {Zhang, Chen and Li, Peng and Sun, Guangyu and Guan, Yijin and
                Xiao, Bingjun and Cong, Jason},
@@ -492,6 +505,15 @@
   doi       = {10.1145/2847263.2847265},
 }
 
+% Chapter 3 (v2), Section 3.6. NOT checked against the paper: it is closed
+% access, and dl.acm.org refused a scripted download (403) on 2026-12-13. Checked
+% that day against the authors' FPGA'17 slides
+% (isfpga.org/past/fpga2020/fpga2017/slides/D1_S1_04.pdf): "1 <= P* <= T* <= N*",
+% with P* the unrolling and T* the tiling variables (slide 8); the number of
+% multipliers Pm = Pkx x Pky x Pif x Pix x Piy x Pof (slide 13); unrolling Loop-2
+% (across the input feature maps) feeds an adder tree (slide 10); unrolling
+% Loop-4 (across the output feature maps): "The pixel can be reused by Pof
+% times" (slide 12). TO CHECK in the paper before submission.
 @inproceedings{ma2017optimizing,
   author    = {Ma, Yufei and Cao, Yu and Vrudhula, Sarma and Seo, Jae-sun},
   title     = {Optimizing Loop Operation and Dataflow in {FPGA} Acceleration of
@@ -596,6 +618,14 @@
   doi     = {10.1109/JPROC.2017.2761740},
 }
 
+% Chapter 3 (v2), Section 3.6.2. The CACM text could not be opened on
+% 2026-12-13 (OSTI timed out; the Berkeley, eScholarship and Zenodo copies
+% refused). The draft's author read it on OSTI (servlets/purl/1407073): operational
+% intensity is "operations per byte of DRAM traffic", attainable performance is
+% the minimum of the peak performance and bandwidth x intensity, and the ridge
+% point's x-coordinate "is the minimum operational intensity required to achieve
+% maximum performance" (the last also in a search excerpt that day). Pages not
+% recorded. Zhang et al. (p. 163) state the same model.
 @article{williams2009roofline,
   author  = {Williams, Samuel and Waterman, Andrew and Patterson, David},
   title   = {Roofline: An Insightful Visual Performance Model for Multicore
@@ -617,6 +647,12 @@
 % in speed and energy efficiency" (Abstract). The survey does NOT say GPUs
 % draw high power. Volume, issue and pages from Crossref; Crossref has no
 % article number. The arXiv header (vol. 9, no. 4, 2017) is a placeholder.
+% Chapter 3 (v2), Section 3.6.1, checked 2026-12-13 against the same arXiv v3,
+% Section 5.2.1 (p. 11:12 of its layout): with trip count M and parallelism m,
+% "If M is not divisible by m, then the utilization ratio is less than 1", and
+% "the total utilization ratio will be the product of the utilization ratio on
+% each of the loops". The survey prints the bound as m/M x ceil(M/m), which is
+% >= 1 as printed (inverted); the thesis writes the ratio M / (m x ceil(M/m)).
 @article{guo2019survey,
   author  = {Guo, Kaiyuan and Zeng, Shulin and Yu, Jincheng and Wang, Yu and
              Yang, Huazhong},
