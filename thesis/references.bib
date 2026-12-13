@@ -846,10 +846,27 @@
   doi     = {10.1109/TCAD.2018.2834439},
 }
 
+% Chapter 3 (v2), Section 3.5.2, checked 2026-12-13 against the PDF of issue
+% H.c (ID012621, 26 January 2021). Change history (p. ii): issue H.b (11 January
+% 2021) "Regularized terminology to use Manager ... and Subordinate"; H.c only
+% corrected table D13-22. AXI "Uses burst-based transactions with only the
+% start address issued" and supports "issuing multiple outstanding addresses"
+% (p. A1-26); "five independent transaction channels" (p. A1-27); the
+% Subordinate "must calculate the addresses of subsequent transfers", "A burst
+% must not cross a 4KB address boundary", and "AXI4 extends burst length support
+% for the INCR burst type to 1-256 transfers. Support for all other burst types
+% in AXI4 remains at 1-16 transfers." (p. A3-48); OKAY, SLVERR ("the access has
+% reached the Subordinate successfully, but the Subordinate wishes to return an
+% error condition") and DECERR ("no Subordinate at the transaction address")
+% (p. A3-59); AXI4-Lite: "All transactions are of burst length 1", "All data
+% accesses use the full width of the data bus", "Exclusive accesses are not
+% supported" (p. B1-120), and it "does not support AXI IDs" (p. B1-121).
 @misc{arm_axi,
   title        = {{AMBA AXI} and {ACE} Protocol Specification},
-  howpublished = {IHI 0022},
+  howpublished = {ARM IHI 0022H.c},
   organization = {Arm Limited},
+  year         = {2021},
+  month        = jan,
 }
 
 @misc{arm_axistream,
@@ -955,6 +972,11 @@
 % scripts/thesis_numbers.py and the Available column of the Vivado reports.
 % Section 3.4.3 (checked 2026-12-11): the same table gives 11.0 Mb of block RAM
 % and 27.0 Mb of UltraRAM.
+% Section 3.5.1 (checked 2026-12-13): EV devices have a quad-core Cortex-A53,
+% a dual-core Cortex-R5F and a Mali-400 MP2 (Table 5, p. 8); the A53 "up to
+% 1.5GHz" (p. 12), the R5F "Up to 600MHz" (p. 13); the DDR controller gives "the
+% PS and the PL ... shared access to a common memory" (p. 15). The VCU "is
+% located in the PL" (p. 22), so the text does not list it in the PS.
 @misc{xilinx_ds891,
   title        = {{Zynq UltraScale+ MPSoC} Data Sheet: Overview},
   howpublished = {DS891 (v1.11.1)},
@@ -967,6 +989,46 @@
   title        = {{AXI DMA LogiCORE IP} Product Guide},
   howpublished = {PG021},
   organization = {Xilinx, Inc.},
+}
+
+% Chapter 3 (v2), Section 3.5.1, checked 2026-12-13 against the PDF of v3.5
+% (2023-06-16). The PS-PL interfaces are 32, 64 or 128 bits wide
+% (pp. 11, 45-46). Table 4-2 (p. 46): S_AXI_HP{0:3}_FPD are "Non-coherent
+% paths from PL to FPD main switch and DDR"; M_AXI_HPM{0,1}_FPD are "FPD masters
+% to PL slaves".
+@misc{xilinx_pg201,
+  title        = {{Zynq UltraScale+ MPSoC} Processing System {LogiCORE IP}
+                  Product Guide},
+  howpublished = {PG201 (v3.5)},
+  organization = {Advanced Micro Devices, Inc.},
+  year         = {2023},
+  month        = jun,
+}
+
+% Chapter 3 (v2), Section 3.5.1, checked 2026-12-13 on AMD's online register
+% reference, v1.11 (2025-06-20). PL0_REF_CTRL to PL3_REF_CTRL (CRL_APB): four PL
+% clocks, each with DIVISOR1 [21:16] and DIVISOR0 [13:8], both a "6-bit
+% divider", and SRCSEL 000 IOPLL, 010 RPLL, 011 DPLL_CLK_TO_LPD. The board
+% design's values (psu_init.tcl): SRCSEL IOPLL, DIVISOR0 8, DIVISOR1 1.
+@misc{xilinx_ug1087,
+  title        = {{Zynq UltraScale+} Devices Register Reference},
+  howpublished = {UG1087 (v1.11)},
+  organization = {Advanced Micro Devices, Inc.},
+  year         = {2025},
+  month        = jun,
+}
+
+% Chapter 3 (v2), Section 3.5.2, checked 2026-12-13 against the PDF of v1.0
+% (2026-06-24). "Conversion to AXI4-Lite" (p. 23): "SmartConnect converts
+% AXI4/AXI3 bursts into a sequence of single-beat transactions for AXI4-Lite
+% slaves." The board design (scripts/make_bd.tcl) puts sc_csr, a 1x1
+% smartconnect:1.0, between M_AXI_HPM0_FPD and the CSR.
+@misc{xilinx_pg247,
+  title        = {{SmartConnect LogiCORE IP} Product Guide},
+  howpublished = {PG247 (v1.0)},
+  organization = {Advanced Micro Devices, Inc.},
+  year         = {2026},
+  month        = jun,
 }
 
 % The vendor DPU. Pinned by Chapter 1 to v4.1 (2023-01-23), the version for

@@ -73,9 +73,29 @@
 %   TODO(COMPARISON) no power has been measured and the Nano has not run. If
 %                    that is still so at submission, the two sentences marked
 %                    in Section 3.4.7 must say that it is planned, not done.
+% SOURCES (Section 3.5): the author's own text, reviewed on 2026-12-13 and
+%            revised the same day with every suggestion of the review taken.
+%            Checked that day (pages in references.bib): DS891 v1.11.1 (the PS
+%            of the EV devices; the video codec is in the PL, so it is not
+%            listed), PG201 v3.5, UG1087 v1.11 (PL0-3_REF_CTRL), PG247 v1.0
+%            (bursts to AXI4-Lite) and the AXI specification, issue H.c. The
+%            terminology changed to Manager/Subordinate in issue H.b, not H.c
+%            (its change history), so the text says H.b.
+%          The design's side: scripts/make_bd.tcl (HP0 <- the DMA, 128-bit;
+%            HPM0 -> SmartConnect -> the AXI4-Lite CSR; the measured readback
+%            table, which rounds DOWN: 180 -> 166.7, 200 -> 187.5, 214 -> 187.5);
+%            the lab notebook of 2026-09-26 ("Requesting 200 gives 187.5
+%            silently"); wgt_dma.v (read-only, AXI_PAGE 4096) and axi_lite_csr.v
+%            (SLVERR for an unmapped address and for a write to a read-only
+%            register).
+%          Macros: \thAcpuGHz, \thIopllMHz and \thPlGrid* (thesis_numbers.py,
+%            from the board build's block design and psu_init.tcl),
+%            \thAxiDataW, \thAxiMaxBurst, \thAxiOutst and \thAxiBurstKB (from
+%            accel_axi.v and wgt_dma.v), \thClkBoard. The 200 MHz is the
+%            request of make_bd.tcl's table, not a result.
 %
-% STATUS ON 2026-12-13: Sections 3.5-3.6 below are still the outline of the
-% previous draft; the author rewrites them next. Their sources:
+% STATUS ON 2026-12-13: Section 3.6 below is still the outline of the previous
+% draft; the author rewrites it next. Its sources:
 %          docs/controller_design.md (Greek - the roofline and the parallelism
 %            study are here; reuse the Greek text for the extended summary
 %            rather than translating twice)
@@ -946,18 +966,70 @@ this thesis.
 \section{The Zynq UltraScale+ MPSoC}
 \label{sec:zynq}
 
+The device used in this thesis is not a stand-alone FPGA but a multiprocessor
+system-on-chip (MPSoC), which combines processors and programmable logic on one chip. This
+section describes how the two parts are connected (Section~\ref{sec:ps-pl}) and the AXI
+protocols that carry data between them (Section~\ref{sec:axi}).
+
 \subsection{Processing System and Programmable Logic}
 \label{sec:ps-pl}
-% [xilinx_ug1085], [xilinx_ds891]. Include the PL clocking arrangement: the
-% grid is coarse (1500 MHz over an integer divider gives 150 / 166.7 / 187.5 /
-% 214.3 / 250 MHz only), and requesting 200 silently yields 187.5. That fact
-% is a result in Section~\ref{sec:board-impl}, so it needs a home in the background.
+
+A Zynq UltraScale+ MPSoC consists of a processing system (PS) and programmable logic
+(PL)~\cite{xilinx_ds891}. In the EV devices, such as the XCZU7EV, the PS contains a
+quad-core Arm Cortex-A53 application processing unit at up to \SI{1.5}{\giga\hertz}, a
+dual-core Arm Cortex-R5F real-time processing unit at up to \MHz{600}, an Arm Mali-400 MP2
+GPU and the controller of the external DDR memory~\cite{xilinx_ds891}. The PL is the FPGA
+fabric described in Section~\ref{sec:fpga}. In this thesis, the accelerator is implemented
+in the PL, and the Cortex-A53 cores, clocked at \SI{\thAcpuGHz}{\giga\hertz} in this
+design, run the software that drives it, either bare metal or under Linux
+(Sections~\ref{sec:ps-app} and~\ref{sec:camera-path}).
+
+The two parts communicate through AXI interfaces with data widths of up to
+128~bits~\cite{xilinx_pg201}. Four high-performance slave ports, \file{S\_AXI\_HP0\_FPD}
+to \file{S\_AXI\_HP3\_FPD}, give masters in the PL a non-coherent path to the DDR memory,
+and the master ports \file{M\_AXI\_HPM0\_FPD} and \file{M\_AXI\_HPM1\_FPD} let the
+processors access slaves in the PL~\cite{xilinx_pg201}. The accelerator uses one port of
+each kind: its DMA engine reads the weights, the parameters and the input image from DDR
+through \file{S\_AXI\_HP0\_FPD}, and the processors reach its control registers through
+\file{M\_AXI\_HPM0\_FPD} (Section~\ref{sec:board-impl}).
+
+The clocks of the PL are also generated in the PS. Each of the four PL clocks is derived
+from one of the PS phase-locked loops (IOPLL, RPLL or DPLL) through two cascaded 6-bit
+integer dividers~\cite{xilinx_ug1087}. The available frequencies therefore form a coarse
+grid: with the PL clock derived from the IOPLL at \MHz{\thIopllMHz}, as in the board design
+of this thesis, the only frequencies between \thPlGridLow{} and \MHz{\thPlGridHigh} are
+\thPlGrid~\si{\mega\hertz}. A request for \MHz{200} is silently rounded down to
+\MHz{\thClkBoard}, the highest frequency on the grid that does not exceed it, a fact on
+which the operating clock of the final design depends (Section~\ref{sec:board-impl}).
 
 \subsection{The AXI Protocol Family}
 \label{sec:axi}
-% [arm_axi], [arm_axistream], [xilinx_pg021]. Cover exactly what wgt_dma and
-% axi_lite_csr use: INCR bursts, the 4 KB boundary rule, the 256-beat cap,
-% outstanding transactions, and AXI-Lite's error responses. Nothing else.
+
+AXI, part of Arm's AMBA specifications, connects masters and slaves through five
+independent channels: read address, read data, write address, write data and write
+response~\cite{arm_axi}. Since issue H.b, the specification calls masters and slaves
+managers and subordinates~\cite{arm_axi}; this thesis keeps the older terms, which AMD's
+documentation and port names still use. AXI is burst-based: the master sends the address
+of the first transfer, and the slave calculates the addresses of the following transfers
+from it. In AXI4, an incrementing (INCR) burst can contain 1 to 256 transfers, while the
+other burst types are limited to 16, and no burst may cross a 4~KB address
+boundary~\cite{arm_axi}. A master may also issue new addresses before earlier transactions
+have completed, so that several transactions are outstanding at once~\cite{arm_axi}. The
+DMA engine of the accelerator uses exactly these features. It is a read-only AXI4 master
+with a \thAxiDataW-bit data bus, so a \thAxiMaxBurst-beat burst moves exactly
+\thAxiBurstKB~KB; it splits its bursts at every 4~KB boundary and keeps up to
+\thAxiOutst{} read bursts outstanding (Section~\ref{sec:dma}).
+
+AXI4-Lite is a subset of AXI4 for simple register interfaces: every transaction is a
+single transfer of the full bus width, and transaction IDs and exclusive accesses are not
+supported~\cite{arm_axi}. As in full AXI, every transaction ends with a response: OKAY for
+success, SLVERR when the slave was reached but could not perform the access, and DECERR
+when no slave exists at the address~\cite{arm_axi}. The control registers of the
+accelerator form an AXI4-Lite slave, which uses SLVERR to refuse illegal accesses, such as
+a write to a read-only register or an access to an unused address within its own address
+range (Section~\ref{sec:csr}). Because \file{M\_AXI\_HPM0\_FPD} is a full AXI4 port, an
+AXI SmartConnect between it and the registers converts its transactions to AXI4-Lite,
+splitting any burst into a sequence of single-beat transactions~\cite{xilinx_pg247}.
 
 \section{Design Principles of CNN Accelerators}
 \label{sec:accel-principles}

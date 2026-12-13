@@ -23,6 +23,7 @@ Usage:
 
 import argparse
 import datetime
+import glob
 import json
 import os
 import re
@@ -531,6 +532,132 @@ def target_macros(lines):
     lines.append("")
 
 
+RTL_AXI_TOP = os.path.join(ROOT, "hardware", "rtl", "top", "accel_axi.v")
+RTL_WGT_DMA = os.path.join(ROOT, "hardware", "rtl", "axi", "wgt_dma.v")
+
+
+def axi_macros(lines):
+    """The weight DMA's AXI4 master, read from the RTL as the array sizes are.
+
+    AxiBurstKB is the bytes of one full burst (AXI_DATA_W / 8 x MAX_BURST). The
+    text says it is "exactly" the 4 KB page that the DMA splits at (wgt_dma.v's
+    AXI_PAGE, the AXI4 rule), so it is withheld with a WARNING if the two differ.
+    """
+    with open(RTL_AXI_TOP, encoding="utf-8") as fh:
+        rtl = fh.read()
+    par = {}
+    for name in ("AXI_DATA_W", "MAX_BURST", "MAX_OUTST"):
+        m = re.search(r"parameter\s+%s\s*=\s*(\d+)" % name, rtl)
+        par[name] = int(m.group(1)) if m else None
+    with open(RTL_WGT_DMA, encoding="utf-8") as fh:
+        m = re.search(r"localparam\s+AXI_PAGE\s*=\s*(\d+)", fh.read())
+    page = int(m.group(1)) if m else None
+    lines.append("% --- the weight DMA's AXI4 master, read from "
+                 + os.path.relpath(RTL_AXI_TOP, ROOT).replace("\\", "/") + " ---")
+    if None in par.values():
+        lines.append("%% WARNING: AXI parameters not found %s - \\thAxi* not defined" % par)
+        lines.append("")
+        return
+    emit(lines, "AxiDataW", par["AXI_DATA_W"], "bits, the DMA's AXI4 read data bus")
+    emit(lines, "AxiMaxBurst", par["MAX_BURST"], "beats, the longest burst the DMA issues")
+    if 0 < par["MAX_OUTST"] < len(SMALL_NUMBERS):
+        emit(lines, "AxiOutst", SMALL_NUMBERS[par["MAX_OUTST"]],
+             "MAX_OUTST, read bursts the DMA keeps outstanding")
+    burst_bytes = par["AXI_DATA_W"] // 8 * par["MAX_BURST"]
+    if page and burst_bytes == page and burst_bytes % 1024 == 0:
+        emit(lines, "AxiBurstKB", burst_bytes // 1024,
+             "KB, %d bytes x %d beats, = AXI_PAGE of wgt_dma.v"
+             % (par["AXI_DATA_W"] // 8, par["MAX_BURST"]))
+    else:
+        lines.append("%% WARNING: a full burst is %d bytes but AXI_PAGE is %s - "
+                     "\\thAxiBurstKB not defined" % (burst_bytes, page))
+    lines.append("")
+
+
+# The board build's PS configuration: the block design (requested and actual
+# clocks) and the psu_init.tcl that Vivado generated from it (the register values).
+BD_RUN = "bd_187p5_explore"
+# The PL clock divisors whose frequencies Chapter 3 lists: 1500/10 ... 1500/6,
+# i.e. 150 to 250 MHz, the achievable set make_bd.tcl measured by readback.
+PL_GRID_DIVISORS = range(6, 11)
+
+
+def _bd_value(text, key):
+    m = re.search(r'"%s":\s*\{\s*"value":\s*"([^"]*)"' % key, text)
+    return m.group(1) if m else None
+
+
+def _psu_field(text, field):
+    m = re.search(r"#\s*PSU_CRL_APB_%s\s+0x([0-9a-fA-F]+)" % field, text)
+    return int(m.group(1), 16) if m else None
+
+
+def ps_clock_macros(lines):
+    """The A53 clock and the PL clock grid of the board design (Section 3.5.1).
+
+    IopllMHz = PSS_REF_CLK x FBDIV / (2 if DIV2), from psu_init.tcl. The PL clock
+    is IOPLL / (DIVISOR0 x DIVISOR1); the script checks that this equals the
+    ACT_FREQMHZ the block design reports and that the source is the IOPLL, as
+    the text says, and withholds the macros with a WARNING otherwise.
+    """
+    run_dir = os.path.join(ROOT, "build", BD_RUN)
+    bd = glob.glob(os.path.join(run_dir, "proj", "*.srcs", "sources_1", "bd", "*", "*.bd"))
+    psu = glob.glob(os.path.join(run_dir, "proj", "*.gen", "sources_1", "bd", "*", "ip",
+                                 "*zynq_ps*", "psu_init.tcl"))
+    lines.append("%% --- the PS clocks of the board design, build/%s ---" % BD_RUN)
+    if len(bd) != 1 or len(psu) != 1:
+        lines.append("%% build/%s: block design or psu_init.tcl not found - "
+                     "\\thAcpuGHz, \\thIopllMHz, \\thPlGrid* not defined" % BD_RUN)
+        lines.append("")
+        return
+    with open(bd[0], encoding="utf-8") as fh:
+        bd_text = fh.read()
+    with open(psu[0], encoding="utf-8", errors="replace") as fh:
+        psu_text = fh.read()
+
+    acpu = _bd_value(bd_text, "PSU__CRF_APB__ACPU_CTRL__ACT_FREQMHZ")
+    if acpu is not None:
+        emit(lines, "AcpuGHz", "{:g}".format(round(float(acpu) / 1000.0, 3)),
+             "GHz, the Cortex-A53 clock (ACPU_CTRL ACT_FREQMHZ = %s)" % acpu)
+
+    ref = _bd_value(bd_text, "PSU__PSS_REF_CLK__FREQMHZ")
+    pl_act = _bd_value(bd_text, "PSU__CRL_APB__PL0_REF_CTRL__ACT_FREQMHZ")
+    pl_src = _bd_value(bd_text, "PSU__CRL_APB__PL0_REF_CTRL__SRCSEL")
+    fbdiv = _psu_field(psu_text, "IOPLL_CTRL_FBDIV")
+    div2 = _psu_field(psu_text, "IOPLL_CTRL_DIV2")
+    d0 = _psu_field(psu_text, "PL0_REF_CTRL_DIVISOR0")
+    d1 = _psu_field(psu_text, "PL0_REF_CTRL_DIVISOR1")
+    if None in (ref, pl_act, pl_src, fbdiv, div2, d0, d1):
+        lines.append("%% WARNING: PS clock settings incomplete (ref %s, PL0 %s from %s, "
+                     "FBDIV %s, DIV2 %s, DIVISOR0 %s, DIVISOR1 %s) - \\thIopllMHz, "
+                     "\\thPlGrid* not defined" % (ref, pl_act, pl_src, fbdiv, div2, d0, d1))
+        lines.append("")
+        return
+    iopll = float(ref) * fbdiv / (2 if div2 else 1)
+    pl_act = float(pl_act)
+    grid = [iopll / k for k in PL_GRID_DIVISORS]
+    if (pl_src != "IOPLL" or abs(iopll / (d0 * d1) - pl_act) > 0.01
+            or d0 * d1 not in PL_GRID_DIVISORS):
+        lines.append("%% WARNING: PL0 is %s MHz from %s, but IOPLL %.3f / (%d x %d) = %.3f "
+                     "- \\thIopllMHz, \\thPlGrid* not defined"
+                     % (pl_act, pl_src, iopll, d0, d1, iopll / (d0 * d1)))
+        lines.append("")
+        return
+
+    def mhz(f):
+        return "{:.1f}".format(f).rstrip("0").rstrip(".")
+
+    asc = sorted(grid)
+    emit(lines, "IopllMHz", mhz(iopll),
+         "MHz, %s x FBDIV %d / %d (psu_init.tcl)" % (ref, fbdiv, 2 if div2 else 1))
+    emit(lines, "PlGrid", ", ".join(mhz(f) for f in asc[:-1]) + " and " + mhz(asc[-1]),
+         "MHz, IOPLL / %d ... %d; PL0 = IOPLL / (%d x %d) = %s, on the grid"
+         % (PL_GRID_DIVISORS[-1], PL_GRID_DIVISORS[0], d0, d1, mhz(pl_act)))
+    emit(lines, "PlGridLow", mhz(asc[0]), "MHz")
+    emit(lines, "PlGridHigh", mhz(asc[-1]), "MHz")
+    lines.append("")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--stdout", action="store_true", help="print instead of writing")
@@ -551,6 +678,8 @@ def main():
     accuracy_macros(lines)
     run_macros(lines)
     target_macros(lines)
+    axi_macros(lines)
+    ps_clock_macros(lines)
 
     text = "\n".join(lines) + "\n"
     if args.stdout:
