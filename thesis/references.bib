@@ -684,6 +684,17 @@
 % maps "any input high-level description of a CNN to a hardware architecture"
 % (p. 2). Of its 13 toolflows, three generate Vivado HLS and two OpenCL; the
 % rest generate RTL (Sec. 2.2.2, p. 4) - so not "mostly HLS".
+% Chapter 6 (v2, Section 6.1), checked 2026-12-14 against the same arXiv v1 PDF,
+% Sec. 2.3 "Hardware Architecture": the generated architectures "can be
+% taxonomised in two main categories" (p. 4). Streaming: "one distinct
+% hardware block for each layer of the target CNN", "chained to form a
+% pipeline", and "a new bitstream has to be generated for each CNN" (pp. 4-5).
+% Single computation engines: "favours flexibility over customisation",
+% "executes the CNN layers sequentially", "the scheduling of operations is
+% performed by software", "control mechanisms that resemble those of a
+% processor" (p. 7). NOT in the survey: that a per-layer design is too large -
+% fpgaConvNet and DeepBurning "support the time-sharing of their resources by
+% means of folding"; only Haddoc2 is "bounded ... by the available logic" (p. 6).
 @article{venieris2018toolflows,
   author  = {Venieris, Stylianos I. and Kouris, Alexandros and
              Bouganis, Christos-Savvas},

@@ -14,7 +14,7 @@
 % readable. Resist pulling them back in.
 %
 % REWRITE v2, started 2026-12-14 with the author, section by section (branch
-% thesis-writing-v2). Done: the chapter introduction. Agreed structure, with
+% thesis-writing-v2). Done: the chapter introduction; 6.1. Agreed structure, with
 % word targets that are soft - the author keeps material where cutting it
 % would cost understanding:
 %   6.1  Architecture Overview (sec:arch-overview), ~800; absorbs the old
@@ -26,7 +26,12 @@
 %              cites Eq. (3.18) instead of restating it
 %        6.2.5 datapath widths (DD-019) ~400, a table with a bound/measured
 %              column; the accumulator derivation stays in sec:acc-bound
-%   6.3  Memory Organisation (sec:memory), ~900
+%   6.3  Memory Organisation (sec:memory), ~900. NOTE for the rewrite: the old
+%        text says the load "measured against the compute cycles ... costs
+%        \thLoadOverheadPct\%" and sets it against the 65% of the worst layer.
+%        17.3% is the load's share of the run; the overhead on the compute is
+%        \thLoadOnComputePct\%, the figure comparable with the 65% (lab
+%        notebook, corrected 2026-12-14).
 %   6.4  Control Unit and Instruction Set (sec:control), ~1,400
 %   6.5  Latency as a Contract (sec:latency-contract), ~500; the drain detail
 %        moves to Chapter 7
@@ -55,39 +60,67 @@ Chapter~\ref{chap:integration}.
 
 \section{Proposed Accelerator Architecture}
 \label{sec:arch-overview}
-% The block diagram, and the one-paragraph summary of the dataflow. A reader
-% should be able to stop after this section and still know what the thing is.
-% The figure below is deliberately the SIMPLE one: engines named by what they
-% compute, one shared output stage, one pool, and the loop. Every width, every
-% tiling factor and the accel_top/accel_sys/accel_axi layering are held back for
-% the sections that argue them (\ref{sec:parallelism}, \ref{sec:memory}) and for
-% Chapter~\ref{chap:integration}. Resist adding them here - the first figure is
-% the one a reader meets before they know any of the vocabulary.
+% v2, 2026-12-14: the author's text (drafted in the claude.ai project, reviewed
+% here; every fix of the review taken). It absorbs the old section "Design
+% Principle: Engines Perform Only Arithmetic", whose label now sits on the last
+% paragraph, so the later references to it print this section's number.
+% SOURCES:
+%   - venieris2018toolflows: Sec. 2.3, checked 2026-12-14 (pages in the bib).
+%   - wu2019high: two engines, abstract (bib comment).
+%   - DD-003 (per-layer pipeline rejected: the time available); DD-014 (the
+%     idle engines enter the sizing of the depthwise engine); DD-017 (busy
+%     falls when the last result is written); DD-029 (no second weight bank).
+%   - accel_top.v: opcodes 1-6 (STEM, PW, DW, RES, GAP, LINEAR); pw_feeder
+%     serves both PW and LINEAR; one out_stage for five feeders; logit_out for
+%     the classifier (int16 logits and the predicted class).
+%   - top_seq.v: an instruction with no weights and no parameters skips the
+%     load (no_load). axi_lite_csr.v + firmware main.c: the program is written
+%     once at start-up. stem_feeder reads img_buffer, not the pool.
+%   - Lab notebook 2026-09-25: \thCyclesTotal{} cycles start to done in
+%     accel_dma_tb, \thDmaLoadCycles{} of them the load (\thLoadOverheadPct\% is
+%     the SHARE OF THE RUN; corrected 2026-12-14).
+%   - Lab notebook 2026-10-23 (DD-036) and 2026-12-01 (DD-037): program.hex and
+%     program.txt byte-identical, nothing under hardware/rtl/ touched,
+%     quant_params.h changed only its hash and QP_LOGIT_SCALE (used by the
+%     camera application's probabilities). DD-008: m0/shift are loadable files
+%     so that weights "be reloaded after retraining without re-synthesis".
+%     Both redeployments were verified in simulation; the board has not run the
+%     new model (TODO(BOARD)), hence "in principle".
+%   - Lab notebook 2026-07-26 (engines do only arithmetic) and 2026-07-27 (the
+%     integration testbenches are the specification of the controller).
+% The figure is kept from v1. Its numbers are typed into the SVG (64, 512, 8,
+% 16, 32 lanes, 1.53 MB, 4 classes); they match \thInstructions, \thPwMacsPerCycle,
+% \thPoolMiB and \thClasses as of 2026-12-14.
 
-The first architecture considered was a fully pipelined, layer-per-stage
-design, in which every layer of the network is mapped to its own dedicated
-hardware stage. Because all stages operate concurrently, such a design
-maximizes throughput. Its cost, however, grows with the depth of the network:
-every layer requires its own multipliers, buffers and control logic, so a
-network with dozens of layers requires dozens of distinct datapaths, each of
-which has to be written and verified separately. The area of such a design was
-never quantified in detail, but two independent considerations ruled it out:
-the resource cost would exceed the target device by a wide margin, and the
-development effort would exceed the time available for this work. The approach
-was therefore rejected in favor of a program-driven architecture, in which a
-central controller sequences a small set of reusable, parameterized compute
-engines (\DD{003}).
+Venieris et al.\ divide the architectures that CNN toolflows generate for FPGAs into two
+families~\cite{venieris2018toolflows}. A \emph{streaming architecture} builds one hardware
+block for each layer of the network and chains the blocks into a pipeline, and a new
+bitstream must be generated for every network~\cite{venieris2018toolflows}. A \emph{single
+computation engine} instead executes the layers one after another, and software schedules
+and controls the operations~\cite{venieris2018toolflows}. The first architecture
+considered for this thesis belonged to the first family, with one datapath per layer. It
+was rejected because a network with dozens of layers would have needed dozens of
+datapaths, each written and verified separately, which did not fit the time available for
+this work (\DD{003}).
 
-This choice exploits the structural regularity of MobileNetV2. Although the
-network is deep, its layers are instances of only a few operation types: the
-standard 3$\times$3 convolution of the first layer (the \emph{stem}),
-1$\times$1 pointwise convolutions, 3$\times$3 depthwise convolutions, residual
-additions, a final global average pooling, and the linear classifier that
-produces the logits. Layers of the same type differ only in their dimensions
-and strides. Each type is therefore implemented once, as a parameterized
-engine, and reused by every layer of that type. The cost of this reuse is that
-only one engine is active at any time; the design thus trades peak throughput
-for a resource footprint that fits on the device.
+The accelerator of this thesis is closer to the second family. It contains several
+engines rather than one, as does the MobileNet processor of Wu et al., which has separate
+engines for pointwise and depthwise convolution~\cite{wu2019high}, but a single program
+runs them one at a time. It also pays that family's price: control logic that resembles a
+processor's~\cite{venieris2018toolflows}, here the program sequencer and the feeders
+described below.
+
+The design relies on the regularity of MobileNetV2. Its layers are instances of only six
+operation types (Section~\ref{sec:mobilenetv2}): the standard $3 \times 3$ convolution of
+the first layer, called the stem, the pointwise and depthwise convolutions, the residual
+additions, the global average pooling and the fully connected classifier. Layers of the
+same type differ only in their dimensions and strides, so each type is implemented once,
+as a parameterised engine, and reused by every layer of that type. The classifier does
+not even need an engine of its own: it is a $1 \times 1$ convolution over a single pixel
+and runs on the pointwise engine, so the six types need only five engines. The price of
+this reuse is that only one engine works at a time while the multipliers of the others
+stand idle, a cost that Section~\ref{sec:parallelism} takes into account when it sizes
+each engine.
 
 \begin{figure}[t]
   \centering
@@ -98,64 +131,60 @@ for a resource footprint that fits on the device.
       \texttt{images/accelerator-design/accel\_top.pdf} not built --- run \texttt{make figures}
     \vspace{2em}}}%
   }
-  \caption{The proposed accelerator. A program of \thInstructions{} instructions is
-           issued one at a time, and each instruction activates exactly one compute
-           engine; because at most one engine is ever live, the logic behind the
-           accumulators is shared rather than replicated --- one requantization
-           stage and one activation pool, which is read back as the next layer's
-           input. The classifier is the one deliberate exception: it reuses the
-           pointwise array, but its result is int16 logits rather than an int8
-           tensor, so it bypasses both (Section~\ref{sec:sharing}). Weights stream
-           from DDR; activations never leave the chip.}
+  \caption{The proposed accelerator. The sequencer issues a program of \thInstructions{}
+           instructions one at a time, and each instruction activates one engine. All
+           engines share one requantisation stage and one activation pool; the
+           classifier reuses the pointwise array but ends in its own logit stage.}
   \label{fig:accel-top}
 \end{figure}
 
-Figure~\ref{fig:accel-top} shows the resulting architecture. The network is
-expressed as a program of \thInstructions{} instructions, which the program
-sequencer issues one at a time. The sequencer decodes each instruction and
-presents the resulting configuration to the feeders, which supply the input
-data to the selected compute engine in the order that engine expects. The six
-operation types are served by five engines --- stem, pointwise, depthwise,
-residual and pooling --- because the linear classifier reuses the pointwise
-array, as a 1$\times$1 convolution over a single pixel. Each instruction
-therefore activates exactly one engine. While that engine is working it holds a
-busy signal; when the signal falls and the pipeline has drained, the sequencer
-issues the next instruction.
+Figure~\ref{fig:accel-top} shows the resulting architecture; a program runs on it as
+follows. The network is compiled offline into a program of \thInstructions{}
+instructions, which the processing system writes into the accelerator once per boot
+(Section~\ref{sec:isa-format}). The program sequencer issues these instructions one at a
+time. For each instruction, it first requests the layer's weights and requantisation
+parameters from DDR into on-chip buffers, if the layer has any, and then starts the
+feeder of the selected engine. A feeder is the sub-controller of one engine: it reads the
+engine's inputs from on-chip memory, forms the convolution windows where the layer has
+them, applies the padding and the stride, and generates the addresses at which the
+results are written back. While its engine works, the feeder holds a busy signal, which
+falls only after the last result of the layer has been written; the sequencer then issues
+the next instruction.
 
-Since at most one engine is active at a time, the logic downstream of the
-accumulators does not need to be replicated per engine. The five engines share
-a single requantization stage, which rescales the accumulated results back to
-int8 and, where the layer requires it, applies the ReLU6 clamp; they also share
-a single on-chip activation pool, which stores the output of each layer and is
-read back as the input of the next. The classifier is the one deliberate
-exception to both: its output is \thClasses{} int16 logits destined for a
-register that the processing system reads, not an int8 tensor destined for the
-pool, so it ends in a narrow requantization tail of its own.
-Section~\ref{sec:sharing} argues why that duplication was accepted rather than
-folded into the shared stage. Weights are streamed from off-chip DDR memory
-layer by layer, whereas activations remain on-chip for the entire inference.
+Execution is strictly serial. A layer's weights are loaded before the layer starts, not
+while the previous layer computes, because there is no second weight buffer to fill in
+the background (Section~\ref{sec:buffers}, \DD{029}). In simulation, the loading takes
+\thLoadOverheadPct\% of the \thCyclesTotal{} cycles of an inference.
 
-\section{Design Principle: Engines Perform Only Arithmetic}
-\label{sec:engines-philosophy}
-% Set on the first RTL day and never broken: the engines take operands and
-% produce results; addressing, windowing and sequencing live in the feeders and
-% the controller. Two consequences worth stating, because they pay off later:
-% every engine is unit-testable against a golden vector with no controller
-% present (Chapter~\ref{chap:verification}), and the integration testbenches that build
-% windows by hand became the specification of the controller.
+The program holds only shapes, addresses and tilings, not weight values. Both
+redeployments of a retrained model (\DD{036}, \DD{037}) left it byte-for-byte unchanged
+and touched no RTL. As \DD{008} intended, a model retrained with the same layer shapes
+therefore needs, in principle, only new weights and parameters in DDR and, for the
+probabilities that the camera application displays, one scale constant in the firmware,
+provided that its accumulator bound still fits the hardware (Section~\ref{sec:acc-bound}).
 
-From the outset, the compute engines were restricted to arithmetic. An engine
-receives operands and produces results; it does not generate addresses, form
-convolution windows or decide the order of operations. These tasks are instead
-handled by the feeders and the program sequencer.
+Because only one engine is active at a time, the logic after the accumulators is not
+replicated. All five engines share one requantisation stage, which adds the bias,
+rescales each accumulator to int8 and applies the ReLU6 clamp where the layer has one
+(Section~\ref{sec:requant-theory}), and one on-chip activation pool, which holds the
+output of each layer until the layers that use it have read it. The classifier is the one
+exception: its result is four int16 logits for a register that the processing
+system reads, not an int8 tensor for the pool, so it ends in a small output stage of its
+own (Section~\ref{sec:sharing}). Apart from the weights and parameters, the only input
+read from DDR is the image, and the only outputs are the logits and the predicted class:
+the intermediate activations never leave the chip.
 
-This separation has two consequences that are exploited later in this thesis.
-First, each engine can be verified in isolation: it is tested bit-exactly
-against the golden vectors of the int8 software model, without the controller
-being present (Chapter~\ref{chap:verification}). Second, the integration
-testbenches, which construct the input windows by hand, subsequently served as
-an executable specification for the feeders: they define the exact sequence of
-operands that the feeders must later generate in hardware.
+% The old section "Design Principle: Engines Perform Only Arithmetic" became this
+% paragraph; its label is kept for the five later references in this chapter.
+\label{sec:engines-philosophy}%
+One principle runs through every engine in this chapter: the engines perform only
+arithmetic. An engine receives operands and returns results; addressing, windowing,
+padding, stride and the order of operations belong to the feeders and the sequencer. This
+keeps each engine small enough to be verified bit-exactly on its own, against the golden
+vectors of the integer-only software model and without any controller present
+(Chapter~\ref{chap:verification}). It also made the first integration testbenches, which
+built the input windows by hand, an executable specification of the feeders that later
+generated the same windows in hardware.
 
 \section{Parallelizing the Compute Engines}
 \label{sec:parallelism}
