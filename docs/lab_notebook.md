@@ -1478,6 +1478,14 @@ wrote quant_scales.json  (53 layers)
   the run. That does not make C-11 wrong, it makes it smaller than the review's framing suggests -
   and the reason the two differ is that `features.18.0` is the single worst layer by a wide margin,
   not a representative one.
+  **Corrected 2026-12-14:** "199,285 load cycles against 952,062 of compute is 17.3%" is wrong as
+  worded. 199,285 / 952,062 is **20.9%**, the load as an overhead on the compute. 17.3% is
+  199,285 / 1,151,347, the load's **share of the whole run**, which is what the table above gives and
+  what "double buffering can hide at most 17.3% of the run" correctly says. C-11's 65% is also fill /
+  compute (25,600 / 39,200), so the network-wide figure to set against it is **20.9%, not 17.3%**.
+  The conclusion stands: the worst layer is far from representative. `manual_numbers.tex` now
+  carries both (`\thLoadOverheadPct` = 17.3, the share of the run; `\thLoadOnComputePct` = 20.9),
+  plus `\thCyclesTotal` = 1,151,347.
 
 - **What DD-030 cost, measured.** The parameter blob is three DDR regions, so a tile of TM=32
   channels needs three sequential streams (8 + 8 + 2 beats) into a staging memory before it can be

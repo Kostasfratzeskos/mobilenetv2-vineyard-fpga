@@ -74,7 +74,10 @@
 % alongside and report the error - it came within 7%, which is worth saying
 % because it is a validation of the model in Section~\ref{sec:roofline-analysis}.
 % Weight loading is \thDmaLoadCycles{} cycles against \thCyclesCompute{} of
-% compute: \thLoadOverheadPct\% overhead, none of it hidden (C-11).
+% compute: \thLoadOnComputePct\% on top of the compute, i.e.
+% \thLoadOverheadPct\% of the \thCyclesTotal{}-cycle run, none of it hidden
+% (C-11). (Corrected 2026-12-14: 17.3% is the share of the run, not the
+% overhead on the compute.)
 %
 % Then the latency MEASURED ON THE BOARD (2026-10-22): \thBoardMs{} ms per
 % image, \thBoardMinMs{} to \thBoardMaxMs{} over \thBoardRuns{} runs - vinecam's

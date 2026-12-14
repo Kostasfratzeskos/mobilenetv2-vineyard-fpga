@@ -60,10 +60,22 @@
 \newcommand{\thDmaLoadCycles}{199\,285}
 % [MEASURED] the testbench task the DMA replaced, same workload.
 \newcommand{\thTaskLoadCycles}{325\,512}
-% [DERIVED] 199285 / 952062. NOTE: supersedes the 65% figure in review finding
-% C-11, which was computed against a fill rate nobody had measured. 65% still
-% stands for features.18.0 alone, the worst single layer.
+% [MEASURED] accel_dma_tb: one whole inference with the real DMA, from start to
+% done, 2026-09-25; again on 2026-10-23 and 2026-12-01 with the redeployed
+% models, in accel_dma_tb and accel_axi_tb. It is exactly \thCyclesCompute{} +
+% \thDmaLoadCycles{}: the sequencer is serial, so nothing overlaps.
+\newcommand{\thCyclesTotal}{1\,151\,347}
+% [DERIVED] 199285 / 1151347: the weight load's SHARE OF THE WHOLE RUN, and so
+% also the most that double buffering could hide. Corrected 2026-12-14: this
+% comment used to say "199285 / 952062", which is 20.9%, not 17.3%; the value
+% was always the share of the run (lab notebook, 2026-09-25, table). Do not
+% write "adds 17.3% to the compute cycles".
 \newcommand{\thLoadOverheadPct}{17.3}
+% [DERIVED] 199285 / 952062: the same load as an overhead ON THE COMPUTE. This
+% is the network-wide figure to set against \thWgtWorstOverheadPct{} (65%, the
+% worst layer, also fill / compute); 17.3% is a different measure. Added
+% 2026-12-14.
+\newcommand{\thLoadOnComputePct}{20.9}
 % [DERIVED] \thCycles / \thClkBoard, i.e. 952062 / 187.5e6 = 5.078 ms.
 % NOTE: "Board" means AT THE BOARD'S CLOCK - this is not measured on the
 % board, and it is the COMPUTE alone (feeder busy). The measured figure is
@@ -311,9 +323,11 @@
 % [DERIVED] the whole weight blob, exact bytes (= \thWeightMB{} decimal MB).
 \newcommand{\thWeightBytes}{2\,194\,880}
 % [MEASURED] DD-029 / C-11: features.18.0 spends 25,600 fill cycles against
-% 39,200 compute, none of it hidden - the WORST SINGLE LAYER. The whole-network
-% figure is \thLoadOverheadPct\%, which supersedes this one; quote both only
-% with that distinction made, as manual_numbers' \thLoadOverheadPct note says.
+% 39,200 compute, none of it hidden - the WORST SINGLE LAYER. This is fill /
+% compute, so the whole-network figure on the same basis is
+% \thLoadOnComputePct\% (\thLoadOverheadPct\% is the load's share of the run, a
+% different measure; corrected 2026-12-14). Quote both only with that
+% distinction made.
 \newcommand{\thWgtWorstOverheadPct}{65}
 %
 % [DERIVED] param_buffer.v: oc-tiles needed against the depth built, at

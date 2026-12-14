@@ -74,8 +74,9 @@
 %     cheaper and comes first.
 %   - C-11, weight double-buffering. Report the corrected figure honestly: the
 %     65% overhead was computed against a fill rate nobody had measured, and
-%     the real DMA gives \thLoadOverheadPct\% network-wide. 65% still stands for
-%     features.18.0 alone. Double-buffering can hide at most \thLoadOverheadPct\%.
+%     the real DMA gives \thLoadOnComputePct\% network-wide on the same basis
+%     (fill / compute). 65% still stands for features.18.0 alone.
+%     Double-buffering can hide at most \thLoadOverheadPct\% of the run.
 %   - The remaining open review findings: C-10, T-6, T-8, T-9
 %     (Section~\ref{sec:rtl-review}).
 %   - Generality. The instruction ceiling is \thInstructions/\thInstructions{} with
