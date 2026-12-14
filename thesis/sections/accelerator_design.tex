@@ -1,30 +1,56 @@
 % !TEX root = ../main.tex
 % ===========================================================================
-% SOURCES: docs/claude_project/03_HARDWARE_ARCHITECTURE.md
+% SOURCES: docs/design_decisions.md: DD-003 (reusable engines), DD-007,
+%            DD-013..DD-019, DD-021, DD-029
 %          docs/controller_design.md (Greek - the architecture study)
 %          docs/pointwise_datapath_explained.md
 %          docs/latency_map.md
-%          docs/design_decisions.md: DD-013..DD-018, DD-021, DD-029
 %          hardware/rtl/**
+%          (docs/claude_project/ is a derived summary, never a source.)
 %
 % This chapter describes WHAT WAS BUILT and why. It does NOT contain the
 % timing-closure narrative (Chapter~\ref{chap:timing}) or the verification method
 % (Chapter~\ref{chap:verification}) - both were split out so this chapter stays
 % readable. Resist pulling them back in.
+%
+% REWRITE v2, started 2026-12-14 with the author, section by section (branch
+% thesis-writing-v2). Done: the chapter introduction. Agreed structure, with
+% word targets that are soft - the author keeps material where cutting it
+% would cost understanding:
+%   6.1  Architecture Overview (sec:arch-overview), ~800; absorbs the old
+%        "Engines Perform Only Arithmetic" section (sec:engines-philosophy)
+%   6.2  Compute Engines (sec:parallelism), ~250; cites Section 3.6.1 for why
+%        each layer type parallelises differently
+%        6.2.1 pointwise (DD-013) ~650   6.2.2 depthwise (DD-014) ~650
+%        6.2.3 stem (DD-016) ~400        6.2.4 requantisation (DD-015) ~600,
+%              cites Eq. (3.18) instead of restating it
+%        6.2.5 datapath widths (DD-019) ~400, a table with a bound/measured
+%              column; the accumulator derivation stays in sec:acc-bound
+%   6.3  Memory Organisation (sec:memory), ~900
+%   6.4  Control Unit and Instruction Set (sec:control), ~1,400
+%   6.5  Latency as a Contract (sec:latency-contract), ~500; the drain detail
+%        moves to Chapter 7
+% Labels that other chapters reference must survive: chap:architecture,
+% sec:arch-overview, sec:parallelism, sec:pw-array, sec:dw-engine,
+% sec:requant-lanes, sec:memory, sec:control, sec:sequencer,
+% sec:latency-contract.
 % ===========================================================================
 \chapter{Accelerator Architecture}
 \label{chap:architecture}
 
-This chapter presents the architecture of the proposed accelerator and the
-design decisions behind it. Section~\ref{sec:arch-overview} first gives an
-overview of the complete system and summarizes its dataflow, and
-Section~\ref{sec:engines-philosophy} states the separation of concerns that
-shapes every engine described after it. The remaining sections justify the
-chosen degree of parallelism (Section~\ref{sec:parallelism}), the on-chip
-memory organization (Section~\ref{sec:memory}), the control unit and its
-instruction set (Section~\ref{sec:control}), and the latency contract that
-binds the feeders to the engines (Section~\ref{sec:latency-contract}). The
-integration of the accelerator into the Zynq UltraScale+ MPSoC is deferred to
+This chapter describes the architecture of the accelerator and the reasons behind it.
+Section~\ref{sec:arch-overview} gives an overview: MobileNetV2 is executed as a program on
+a small set of reusable compute engines, which perform only arithmetic, while feeders and a
+program sequencer supply their operands in the order each engine expects.
+Section~\ref{sec:parallelism} describes the engines and the degree of parallelism chosen
+for each, in the terms of loop unrolling introduced in Section~\ref{sec:tiling}, together
+with the shared requantisation stage and the widths of the datapath.
+Section~\ref{sec:memory} describes how the activations, the weights and the parameters are
+stored, and Section~\ref{sec:control} the control unit and the instruction set that drives
+the engines. Section~\ref{sec:latency-contract} closes the chapter with the latency
+contract that binds the feeders to the engines. The verification of this design is the
+subject of Chapter~\ref{chap:verification}, its timing closure of
+Chapter~\ref{chap:timing}, and its integration into the Zynq UltraScale+ MPSoC of
 Chapter~\ref{chap:integration}.
 
 \section{Proposed Accelerator Architecture}
