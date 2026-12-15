@@ -14,7 +14,7 @@
 % readable. Resist pulling them back in.
 %
 % REWRITE v2, started 2026-12-14 with the author, section by section (branch
-% thesis-writing-v2). Done: the chapter introduction; 6.1; 6.2 (intro). Agreed structure, with
+% thesis-writing-v2). Done: the chapter introduction; 6.1; 6.2 (intro); 6.2.1. Agreed structure, with
 % word targets that are soft - the author keeps material where cutting it
 % would cost understanding:
 %   6.1  Architecture Overview (sec:arch-overview), ~800; absorbs the old
@@ -192,8 +192,8 @@ generated the same windows in hardware.
 %   dwconv3x3.v one output element per cycle); \thLatencySeq / \thSpeedupSeq in
 %   manual_numbers.tex (299562112 / 952062 = 315, compute cycles only); lab notebook
 %   2026-08-02 (activations on chip -> compute-bound; Section 5.7.2 must show it);
-%   DD-013 (Tm x Tn), DD-014 (Tc, the nine taps; 6.9% of the MACs, 79% of the run at
-%   Tc = 1), DD-016 (TS, 27 taps), DD-015 (R; R = Tm is 6.2.4's result, not stated here).
+%   DD-013 (Tm x Tn), DD-014 (Tc, the nine taps; 6.9% of the MACs, 85% of the
+%   modelled cycles at Tc = 1), DD-016 (TS, 27 taps), DD-015 (R; R = Tm is 6.2.4's result, not stated here).
 
 The first engines of this design were sequential: the pointwise engine performed one
 multiply-accumulate (MAC) operation per cycle, and the depthwise engine produced one
@@ -221,62 +221,56 @@ because the two can differ widely, as Section~\ref{sec:dw-engine} shows.
 
 \subsection{Pointwise Convolution: A \texorpdfstring{$32 \times 16$}{32x16} MAC Array}
 \label{sec:pw-array}
-% \DD{013}. Tm=32 output lanes x Tn=16 input channels = 512 MAC/cycle, chosen
-% against the tiling space of Section~\ref{sec:tiling} and the \thPwMacPct\% MAC share
-% of Section~\ref{sec:mac-dist}. Output-stationary; accumulation over ceil(IC/Tn)
-% cycles. Broadcast activations, per-lane weights.
+% SOURCES (v2, 2026-12-15): DD-013 (shape, pixel-parallel fallback rejected);
+%   scripts/analyze_workload.py sweep / tail / depthwise (utilisations, the 64% and 26%
+%   shares of the modelled cycles); mac_lane.v, pe_array.v (adder tree, ARR_LAT = 7);
+%   rq_bank.v (the bias); wgt_dma.v and wgt_buffer.v, "tail contract" (the zeros are
+%   written by the DMA, not by the feeder); build/bd_187p5_explore/utilization_hier.rpt
+%   (512 DSPs), DD-021 variant D (where the adder tree goes).
+% DD-013 explains the split by "expand layers wide on input". That is the wrong way
+%   round: the early expansions have IC = 16 or 24 and the early PROJECTIONS are the wide
+%   ones. Per layer (2026-12-15), 64x8 loses its cycles mostly in the projections and 8x64
+%   mostly in the expansions. The decision and its four utilisations stand.
 
-Pointwise convolutions account for \thPwMacPct\% of the arithmetic of the
-network (Section~\ref{sec:mac-dist}), which is why the pointwise engine was the
-first to be parallelized. That share should not be read as a share of the
-runtime, however: once the other engines are parallelized as well, this array
-accounts for roughly \thPwRuntimePct\% of the modelled inference time, and
-Section~\ref{sec:dw-engine} shows how a layer type with a twentieth of the
-arithmetic comes to matter nearly as much.
+Pointwise convolutions perform \thPwMacPct\% of the MACs of the network
+(Section~\ref{sec:mac-dist}), so the pointwise engine was the first to be parallelised.
+Their share of the time is smaller. With every engine parallelised, the cycle model gives
+them \thPwRuntimePct\% of the cycles of the three convolution engines, while the depthwise
+layers, with only \thDwMacPct\% of the MACs, take another \thDwShare\%
+(Section~\ref{sec:dw-engine}).
 
-A pointwise convolution is a 1$\times$1 convolution: at each spatial position,
-it combines all input channels into each output channel. For an input
-activation $x_{i,j,n}$ at spatial position $(i,j)$ and input channel $n$,
-output channel $m$ is computed as
+A pointwise convolution is the convolution of Equation~\eqref{eq:conv} with a $1 \times 1$
+kernel: at each output position, every output channel is a dot product over the
+$\mathit{IC}$ input channels, plus a bias. The array unrolls the two channel loops, with
+$T_m = 32$ output channels and $T_n = 16$ input channels, and therefore performs
+$T_m \cdot T_n = \thPwMacsPerCycle$ MACs per cycle. The output positions are processed one
+after another. In layers with fewer than $T_m$ output channels, the idle lanes could
+process a second position, but the gain was estimated to be too small to justify the
+additional control logic (\DD{013}).
+
+With the number of MAC units fixed at \thPwMacsPerCycle{}, what remains to be chosen is how
+to divide it between $T_m$ and $T_n$. A layer occupies the array for
 \begin{equation}
-  y_{i,j,m} = b_m + \sum_{n=0}^{C_{\mathrm{in}}-1} w_{m,n}\, x_{i,j,n},
-  \label{eq:pointwise}
+  N_{\mathrm{pw}} = \mathit{OH} \cdot \mathit{OW} \cdot
+    \left\lceil \frac{\mathit{OC}}{T_m} \right\rceil \cdot
+    \left\lceil \frac{\mathit{IC}}{T_n} \right\rceil
+  \label{eq:pw-cycles}
 \end{equation}
-where $w_{m,n}$ is the weight connecting input channel $n$ to output
-channel $m$, $b_m$ is the bias of output channel $m$, and $C_{\mathrm{in}}$ is
-the number of input channels. Each output element is therefore a dot product
-of length $C_{\mathrm{in}}$.
-
-Equation~\eqref{eq:pointwise} can be parallelized along three dimensions: the
-input channels, the output channels and the spatial positions. The engine
-unrolls the two channel dimensions, $T_m = 32$ output channels and $T_n = 16$
-input channels, in the notation of Section~\ref{sec:tiling}, giving
-$P = T_m \cdot T_n = 512$ MACs per cycle. The spatial dimension is left
-sequential because, with $P$ fixed, unrolling it could only be paid for out of
-$T_m$ or $T_n$: pixel parallelism helps only those layers whose output channel
-count is smaller than $T_m$, where lanes would otherwise sit idle, and
-recovering them was estimated at \thPwPixelGain\% of the total cycle count ---
-too little to justify the control logic that a second unrolled dimension
-requires (\DD{013}).
-
-With $P$ held at 512, the split between the two channel dimensions is free, and
-it matters more than the product does. Evaluating the cycle model
-$H W \cdot \lceil OC / T_m \rceil \cdot \lceil IC / T_n \rceil$ over all
-\thPwLayers{} pointwise layers of the network gives \thPwUtil\% utilization of
-the 512 MAC slots at $32 \times 16$, against \thPwUtilSixteen\% at
-$16 \times 32$, \thPwUtilSixtyFour\% at $64 \times 8$ and \thPwUtilEight\% at
-$8 \times 64$. The reason lies in the shape of MobileNetV2 itself: the
-bottleneck projections are narrow on output, with as few as 16, 24 or 32
-output channels, while the expansion layers inside each block are wide on
-input. A small $T_m$ with a large $T_n$ matches that asymmetry. The opposite
-choice, $T_n = 8$ --- proposed earlier on the grounds that 8 divides every
-channel count in the network, so that tail padding would vanish altogether ---
-forces $T_m = 64$ with $P$ fixed, and strands most of the lanes on precisely
-the layers that are narrowest on output. Weight bandwidth does not discriminate
-between the splits, being $T_m \cdot T_n \cdot 8 = 4096$ bit per cycle for all
-of them; the remaining tiebreaker is cost, and $32 \times 16$ needs a 128-bit
-activation broadcast rather than 256 bits, and an adder tree of depth four
-rather than five.
+cycles. Summed over the \thPwLayers{} layers that run on the array, the \thPwConvs{}
+pointwise convolutions and the classifier, this model gives a utilisation of \thPwUtil\%
+for $32 \times 16$, against \thPwUtilSixteen\% for $16 \times 32$, \thPwUtilSixtyFour\% for
+$64 \times 8$ and \thPwUtilEight\% for $8 \times 64$ (\DD{013}). The difference comes
+mainly from the early layers, which have the most output positions and the fewest channels.
+The expansion layers there have only 16 or 24 input channels, so a large $T_n$ leaves
+multipliers idle in every lane, and the projection layers have only 16 or 24 output
+channels, so a large $T_m$ leaves whole lanes idle. The $32 \times 16$ array is the best
+compromise among the four. An earlier proposal was $T_n = 8$, because 8 divides every input
+channel count of the network. It would have forced $T_m = 64$, however, and left at least
+half of the lanes idle in the projection layers of the first six blocks. The closest
+alternative, $16 \times 32$, would also cost more hardware: a 256-bit activation broadcast
+instead of 128 bits, and an adder tree of five levels instead of four. The weight bandwidth
+does not affect the choice, because every split reads
+$\thPwMacsPerCycle \cdot 8 = 4096$ bits of weights per cycle.
 
 \begin{figure}[t]
   \centering
@@ -291,49 +285,37 @@ rather than five.
     \vspace{2em}}}%
   }
   \caption{The pointwise MAC array. The $T_m = 32$ lanes share one broadcast of
-           $T_n = 16$ activations, while each lane holds its own weights, giving
-           $P = T_m \cdot T_n = 512$ MACs per cycle.}
+           $T_n = 16$ activations, while each lane has its own weights, giving
+           $T_m \cdot T_n = \thPwMacsPerCycle$ MACs per cycle.}
   \label{fig:pe-array}
 \end{figure}
 
-As shown in Figure~\ref{fig:pe-array}, the array consists of 32 lanes, one per
-output channel. In every cycle, the same 16 input activations are broadcast to
-all lanes, and each lane multiplies them by its own 16 weights.
+Figure~\ref{fig:pe-array} shows the structure of the array. In every cycle, the same 16
+input activations are broadcast to all 32 lanes. Each lane multiplies them by its own 16
+weights, sums the products in an adder tree and adds the result to its accumulator. After
+$\lceil \mathit{IC} / T_n \rceil$ cycles, the 32 accumulators hold the complete sums of 32
+output channels. Because each sum stays in its accumulator until it is complete, the array
+is called \emph{output-stationary}. The array computes only these sums: every accumulator
+starts from zero, and the bias is added later, in the shared output stage, just before the
+requantisation (Section~\ref{sec:requant-lanes}). The array is pipelined, and the sums are
+ready \thArrLat{} cycles after their last inputs enter it, a delay that the feeder has to take
+into account (Section~\ref{sec:latency-contract}).
 
-Within each lane, the 16 products are summed by an adder tree, and the
-resulting partial sum is added to the lane's accumulator. The accumulator holds
-this running sum for $\lceil C_{\mathrm{in}} / T_n \rceil$ cycles, until all
-input channels have been processed. Each output element thus stays in place
-until it is complete, which makes the engine \emph{output-stationary}. The
-array computes only the summation of Equation~\eqref{eq:pointwise}, not the
-whole of it: the accumulator is cleared to zero rather than preloaded with the
-bias, and $b_m$ is added downstream in the shared output stage, immediately
-before requantization. This is the principle of
-Section~\ref{sec:engines-philosophy} applied to the one engine where departing
-from it would have been easiest and cheapest. The 32 completed output elements
-are passed to that stage, and the array proceeds to the next group of output
-elements. Neither the lanes nor the array are combinational, and the pipeline
-depth they contribute is part of the latency contract of
-Section~\ref{sec:latency-contract}. As in the rest of the design, activations
-remain on-chip in URAM, whereas weights are streamed from off-chip DDR memory
-(Section~\ref{sec:memory}).
+On the device, the array occupies \thPwDsp{} DSP48E2 slices, exactly one per multiplier,
+which is the minimum when two multiplications are not packed into one slice
+(Section~\ref{sec:dsp48}). The first level of each adder tree is absorbed into the adders
+of the same slices, and the remaining levels are built from general logic, so the trees need no
+additional slices (\DD{021}).
 
-The \thPwUtil\% utilization quoted above has a cost worth stating from the
-other side: \thPwWastePct\% of the MAC slots that the array issues over a full
-inference are multiplications by zero. Whenever a layer's output channel count
-is not a multiple of $T_m$, or its input channel count not a multiple of $T_n$,
-the final tile is only partly occupied, and it is the feeder rather than the
-array that drives zero weights into the unused lanes and taps. Those padded
-terms contribute nothing to the sum, so the result remains bit-exact and only
-utilization is lost. Keeping the tail in the feeder is what allows the array
-itself to stay a fixed $32 \times 16$ block with no notion of a partial tile.
+When $\mathit{OC}$ is not a multiple of $T_m$, or $\mathit{IC}$ not a multiple of $T_n$,
+the last step of a loop fills the array only partly. The array itself does not distinguish
+this case. The weight DMA writes a zero weight into the buffer for every lane and
+multiplier that has no real one (Section~\ref{sec:dma}), so the unused multiplications
+add nothing to the sums and the result remains bit-exact. Only utilisation is lost: over an
+inference, \thPwWastePct\% of the array's MAC slots multiply by zero.
 
-The classifier reuses this array rather than adding a sixth engine, since a
-fully connected layer over a feature vector is a 1$\times$1 convolution at a
-single spatial position. It is issued as a pointwise instruction over one
-pixel, and differs only in its tail: the result is int16 logits rather than
-int8 activations, so it bypasses the shared output stage
-(Section~\ref{sec:sharing}).
+The classifier also runs on this array, as a pointwise convolution over a single position
+(Section~\ref{sec:arch-overview}).
 
 \subsection{Depthwise Convolution: A 16-Channel Engine}
 \label{sec:dw-engine}
