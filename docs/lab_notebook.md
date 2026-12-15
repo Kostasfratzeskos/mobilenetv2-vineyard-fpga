@@ -3308,3 +3308,53 @@ make -B -C firmware test (MinGW gcc)   -> all pass
   `\thAccBoundPrev` (5,094,750 in `manual_numbers.tex`), is `268f85f714d3`'s, and
   `1b536a3033c8`'s 8,971,923 is not mentioned. It is left for the v2 rewrite of that chapter.
 - The board re-run with `147d289792f2`, the power runs and the Nano, as before.
+
+### 2026-12-15 - `analyze_workload.py` modelled the planned design, not the built one: pointwise is 64% of the modelled time, not 47%
+
+The script's network figures (MACs, weights, Tm/Tn utilization, tail padding, requantize lanes) were
+right for `147d289792f2`. Three hardware assumptions were still those of September.
+
+| | the script had | the built design | source |
+|:--|:--|:--|:--|
+| stem | 1 output channel per cycle | 8 (DD-016) | `accel_top.v`, `TS` |
+| multiplications per DSP48E2 | 2 (int8 packing) | 1 (DD-018) | `build/bd_187p5_explore/utilization_hier.rpt` |
+| clock | 250 MHz | 187.5 MHz | the board build |
+
+#### Found
+
+- **The time shares of DD-014 assume a one-channel stem.** With the stem at Ts=8 the model gives
+  (derived):
+
+```
+pointwise   568,088 cycles   3.03 ms   63.8%
+depthwise   233,828 cycles   1.25 ms   26.3%      (19% with the one-channel stem)
+stem         88,257 cycles   0.47 ms    9.9%
+total       890,173 cycles   4.75 ms
+```
+
+- **DSPs per engine, measured** (same report): pointwise 512, depthwise 144, stem 216, output stage
+  64, classifier tail 8. Together 944.
+- **DD-016's 1.61 ms against 1.76 ms is settled: both are right.** 401,408 cycles is the stem's
+  compute alone. Its table also counts the input stream, 225² + 112² × (⌈32/Ts⌉ - 1), which is
+  439,489 cycles at Ts=1. The formula reproduces all six rows of the table.
+- **The measured cycle count is accounted for** (derived, scratch script, not in the repository).
+  With the loops the RTL's feeders run, the sum is 951,323 cycles: pointwise 568,088, depthwise
+  248,330 (with the virtual edge), stem 100,801, residual adds 30,184, pooling 3,920. `accel_tb`
+  measures 952,062. The other 739 are 11.5 per operation, about a pipeline drain each.
+- The 1.63 depthwise factor (1.625) and the 2.2% pixel-parallel fallback (2.21%) of DD-013/014 were
+  reproduced in the same scratch script.
+
+#### Changed
+
+- `scripts/analyze_workload.py`: the three constants above, and a new section `stem` with DD-016's
+  sweep. The roofline's ridge point now uses one MAC per DSP, so it falls from 72 to 27 MAC/byte at
+  12 GB/s. The verdict is the same, compute-bound. `thesis_numbers.py --stdout` is identical before
+  and after.
+- The DD entries are not changed. No decision moves, and they record what was known at the time.
+
+#### Not done
+
+- **`thesis/manual_numbers.tex` and Chapter 6 still carry the old figures**, left for the v2 rewrite
+  with the author: `\thPwRuntimePct` 47 (now 64), `\thDwShareSeq` / `Eight` / `\thDwShare` /
+  `ThirtyTwo` 79 / 33 / 19 / 11 (now 85 / 42 / 26 / 15), and `\thPwDsp` / `\thDwDsp` / `\thStemDsp`
+  256 / 72 / 108 (now 512 / 144 / 216). The stem shares (35 / 15 / 10 / 7) do not move.
