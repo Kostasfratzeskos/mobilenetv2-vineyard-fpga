@@ -10,20 +10,17 @@
 %            platform, and the comparison with the Raspberry Pi 4 and the
 %            Jetson Nano), DD-037 (GVLiD joins training; each dataset keeps its
 %            own test number), DD-038 (the Raspberry Pi 4's runs)
-%          docs/lab_notebook.md: 2026-10-22 (the board timing, \thBoardMs),
-%            2026-11-30 (GVLiD, and the model trained on both datasets),
-%            2026-12-01 (its redeploy, in simulation), 2026-12-02 (the Pi 4)
+%          docs/lab_notebook.md: 2026-11-30 (GVLiD, and the model trained on
+%            both datasets), 2026-12-01 (its redeploy, in simulation),
+%            2026-12-02 (the Pi 4), 2026-12-15 (the board timing, \thBoardMs)
 %          generated/numbers.tex and manual_numbers.tex for every figure of
 %            this work; the figures quoted from the literature carry a \cite
 %          2026-12-13: the dataset sentences updated for DD-037, and GVLiD
 %            cited from its Mendeley Data page (references.bib)
 %
-% THE STATUS BELOW IS EXACT ON 2026-12-13, AND IT WILL MOVE:
-%   TODO(BOARD)      \thBoardMs was measured on 2026-10-22 with checkpoint
-%                    268f85f714d3, two checkpoints before the deployed
-%                    147d289792f2. Once the deployed model has run on the
-%                    board, re-measure, update manual_numbers.tex and drop the
-%                    sentence that names the earlier checkpoint.
+% THE STATUS BELOW IS EXACT ON 2026-12-15, AND IT WILL MOVE:
+%   (board)          Closed on 2026-12-15: \thBoardMs was measured with the
+%                    deployed checkpoint, 147d289792f2.
 %   TODO(COMPARISON) DD-036's comparison is only partly measured. The
 %                    Raspberry Pi 4 ran on 2026-12-02 (DD-038): accuracy and
 %                    latency, with the C model bit-exact on all 936 test
@@ -152,10 +149,6 @@ level, and its output is verified to be bit-exact, layer by layer, against a
 software model of the same integer arithmetic. On a ZCU104 evaluation board, the
 complete system classifies one image in \SI{\thBoardMs}{\milli\second} on
 average over \thBoardRuns{} runs, including the image transfer.
-% TODO(BOARD): measured on 2026-10-22 with checkpoint 268f85f714d3, two before
-% the deployed 147d289792f2. Re-measure with the deployed model, then drop the
-% next sentence.
-This figure was measured with an earlier checkpoint of the model.
 
 The scope of this work is the efficient and bit-exact execution of a trained
 classifier in hardware, rather than the development of a new classification

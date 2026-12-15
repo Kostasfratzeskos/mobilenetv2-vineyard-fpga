@@ -1982,6 +1982,11 @@ argmax over the 4 int16 logits is the predicted class.
   - `image.ub`'s ramdisk switches into any ext4 root filesystem it finds on the card, such as the
     kit card's PetaLinux 2022.1. Workaround: boot `Image` + `system.dtb` + `rootfs.cpio.gz.u-boot`.
 
+- **Frame check, 2026-12-15** (`docs/lab_notebook.md`, 2026-12-15 (later still)). 17 frames saved during a
+  live run of `147d289792f2` were re-derived on the PC: window, tensor and all four logits equal on every
+  one. The live loop ran at 30 fps with no monitor, the camera's own rate. Still not verified: the
+  DisplayPort output and the browser view.
+
 - Revisit if: the board run shows the poll limit or the copy mattering (then u-dma-buf, or HPC0);
   a camera that offers only MJPEG has to be supported; a larger root filesystem makes U-Boot place
   the ramdisk over `0x3800_0000` (the kernel then refuses the initrd at boot — move the carve-out);
@@ -2171,6 +2176,11 @@ argmax over the 4 int16 logits is the predicted class.
   - All 35 testbenches pass, and `accel_tb` is bit-exact on all four sets.
   - The SD-card known answers are restaged, and `vinecam` is rebuilt for the new logit scale. The
     board re-run is the one step left.
+
+- **Board result, 2026-12-15** (`docs/lab_notebook.md`, 2026-12-15 (later)). `147d289792f2` ran on the
+  ZCU104 under Linux. All four golden images are bit-exact through the int8 and the RGB path, at
+  6.659 ms per image (mean of 1000 runs), the same mean as the model of 2026-10-22. That was the step
+  left above.
 
 ### DD-038 — The Raspberry Pi 4 runs: ONNX Runtime's own int8, four threads, and what each latency starts from
 - Status: Accepted — the author's decision, 2026-12-03 (drafted 2026-12-02 after the runs).

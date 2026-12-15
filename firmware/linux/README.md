@@ -59,10 +59,11 @@ firmware/linux/
 | everything else compiles for the board | `make check`: aarch64 Linux, `-Wall -Wextra -Werror`, static | builds clean |
 | the device-tree fragment | — | **not compiled here** (the Vitis `dtc` is a Linux binary). `build.sh` checks the *built* `system.dtb` with `dtc` on the build host |
 | the PetaLinux build | `build.sh` on WSL2, Ubuntu 20.04 (2026-10-22) | **builds**. The first run reported failure after every task had succeeded (two sstate download time-outs); the re-run was clean - step 4 |
-| the Linux port on the board: UIO, the DMA region, the address hook | step 7, all four known answers (2026-10-22) | **bit-exact**: all four classes through RGB, the healthy one through int8 as well; **6.659 ms** per image over 100 runs |
-| the webcam (V4L2) and the live loop | step 8 (2026-10-22) | **runs and classifies on the board**; its per-second numbers are not recorded yet |
-| DisplayPort (`/dev/fb0`), the browser view, the saved-frame check | steps 8-10 | **not yet**: no `/dev/fb0` at boot (no monitor was detected); the other two not run |
-| the redeployed model (DD-036, 2026-10-23) | all 35 testbenches; `make check` here | **bit-exact in simulation, not yet on the board.** The board rows above used the previous model. `vinecam` was rebuilt because it carries the model's logit scale: copy the new binary and restage the card (step 2) |
+| the Linux port on the board: UIO, the DMA region, the address hook | step 7, all four known answers (2026-10-22; again on 2026-12-15 with the deployed model) | **bit-exact**: all four classes, through RGB and through int8; **6.659 ms** per image over 1000 runs |
+| the webcam (V4L2) and the live loop | step 8 (2026-10-22, 2026-12-15) | **runs and classifies on the board**, at 30 fps from a 640×480 camera without a monitor: front end 23.9 ms, copy 0.16 ms, FPGA 6.66 ms per frame |
+| frames saved on the board, re-derived on the PC | step 10 (2026-12-15) | **17 of 17 bit-exact**: window, tensor and all four logits |
+| DisplayPort (`/dev/fb0`), the browser view | steps 8-9 | **not yet**: no `/dev/fb0` at boot on either date (no monitor was detected); the browser view was not run |
+| the deployed model (DD-037, `147d289792f2`) | all 35 testbenches (2026-12-01); steps 7 and 8 on the board (2026-12-15) | **bit-exact in simulation and on the board.** `vinecam` carries the model's logit scale, so a new model needs a new binary as well as new blobs on the card (step 2) |
 
 The order of operations below is designed around that: the first thing to run on the board
 is a **known answer with no camera** (step 7), which tests the whole Linux port against
@@ -187,7 +188,8 @@ filesystem it finds there. The board then runs the old system (the prompt says
 `xilinx-zcu104-20221`) and no `vine-accel` appears. Either use a clean card, or leave
 `image.ub` off this one and copy `Image`, `system.dtb` and `rootfs.cpio.gz.u-boot` from
 `images/linux/` instead: `boot.scr` then boots the kernel with the full root filesystem in RAM.
-That is how the board ran on 2026-10-22.
+That is how the board ran on 2026-10-22 and 2026-12-15. These files need about 150 MB, so the
+130 MB boot partition of a PYNQ card is too small for them.
 
 ### 6. Boot
 
@@ -330,6 +332,8 @@ from the RGB the board actually used.
 | `no frames from the camera` on screen | the USB cable/adapter, or a USB 2 camera on a marginal hub. `dmesg \| tail` shows UVC errors |
 | no picture on the monitor, or no `/dev/fb0` | no monitor was detected at boot: DisplayPort **P11** (HDMI P7 is not driven), an *active* adapter if the screen is HDMI, the monitor on before power-on. `cat /sys/class/drm/card*-DP-*/status` says whether it is seen. Meanwhile run with `--no-display`, or `--http` |
 | the text console looks dead after a crash | `sudo ./vinecam --restore-console` |
+| `Q` does not stop the live run | seen on 2026-12-15, cause not found. Unplug the webcam: vinecam reports it and exits cleanly. Frames already saved are kept |
+| saved frames disappeared after a restart | the numbering starts at 0000 on every run and overwrites: give each run its own folder, `mkdir run2`, then `--dump-dir run2` |
 | `Permission denied` on `/dev/uio*`, `/dev/fb0`, or inside the card's folder | run as root (`sudo -s`): the card is mounted root-only |
 
 ---
@@ -381,8 +385,10 @@ Per frame: the camera delivers YUYV, `camfront` converts and resizes (CPU), `pre
 quantises (CPU, a table lookup), the tensor is copied into the region (CPU), and the
 accelerator loads the image and runs (PL). The console's status line reports the FPGA time,
 the front end's time and the copy separately, so a slow frame rate can be traced to its
-stage. The FPGA's share is fixed: **6.659 ms**, measured on the board on 2026-10-22 (mean of
-100 runs, 6.657 to 6.663 ms), against 6.41 ms predicted from simulation. The copy into the
-region adds 0.160 ms. The rest depends on the camera resolution
+stage. The FPGA's share is fixed: **6.659 ms**, measured on the board on 2026-12-15 (mean of
+1000 runs, 6.657 to 6.665 ms; the older model gave the same mean on 2026-10-22), against 6.41 ms
+predicted from simulation. The copy into the region adds 0.160 ms. At 640×480 the front end takes
+23.9 ms, so without a monitor the loop keeps up with a 30 fps camera. The rest depends on the
+camera resolution
 (640×480 is the default and the fastest that is still sharp enough) and on the monitor's
 resolution, since the whole screen is redrawn every frame.

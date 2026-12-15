@@ -79,7 +79,7 @@
 % [DERIVED] \thCycles / \thClkBoard, i.e. 952062 / 187.5e6 = 5.078 ms.
 % NOTE: "Board" means AT THE BOARD'S CLOCK - this is not measured on the
 % board, and it is the COMPUTE alone (feeder busy). The measured figure is
-% \thBoardMs (the block below, 2026-10-22), which also contains the weight
+% \thBoardMs (the block below, 2026-12-15), which also contains the weight
 % loads and the image load. Quote both, and say which is which.
 \newcommand{\thLatencyBoard}{5.08}
 % [DERIVED] the one-MAC-per-cycle baseline that Section~\ref{sec:parallelism}
@@ -96,20 +96,19 @@
 \newcommand{\thSpeedupSeq}{315}
 
 % --- measured on the board (DD-035, DD-036) -------------------------------
-% [MEASURED] 2026-10-22, docs/lab_notebook.md: `vinecam --image image_q8.bin
-% --repeat 100` on the ZCU104 under PetaLinux 2022.2, timed with clock_gettime
+% [MEASURED] 2026-12-15, docs/lab_notebook.md: `vinecam --image image_q8.bin
+% --repeat 1000` on the ZCU104 under PetaLinux 2022.2, timed with clock_gettime
 % on the A53 from LOAD_IMAGE to the result - the image DMA plus the whole run.
 % The only on-board timing there is: the accelerator has no cycle-counter
 % register, and the bare-metal app prints no time. Blobs: the export of the
-% checkpoint from before both redeploys, 268f85f714d3 - not \thCkptSha, which
-% names 147d289792f2 since the 2026-12-01 redeploy (DD-037), and named the
-% leaf-split 1b536a3033c8 from 2026-10-23 (DD-036).
-% TODO(BOARD): re-measure with the redeployed model. The spread is +-3 us,
-% because the schedule does not depend on the data.
+% deployed checkpoint, 147d289792f2 = \thCkptSha (DD-037). The 1000 runs lie
+% within 8 us, because the schedule does not depend on the data. It does not
+% depend on the weights either: 268f85f714d3, two checkpoints earlier, gave
+% the same mean on 2026-10-22 (6.659 ms over 100 runs, 6.657 to 6.663).
 \newcommand{\thBoardMs}{6.659}
 \newcommand{\thBoardMinMs}{6.657}
-\newcommand{\thBoardMaxMs}{6.663}
-\newcommand{\thBoardRuns}{100}
+\newcommand{\thBoardMaxMs}{6.665}
+\newcommand{\thBoardRuns}{1\,000}
 % [MEASURED] same run: the CPU's copy of one 150,528-byte tensor into the
 % uncached DMA region, per image.
 \newcommand{\thBoardCopyMs}{0.160}
@@ -133,15 +132,15 @@
 \newcommand{\thBoardGapPct}{3.8}
 % [DERIVED] 1000 / \thBoardMs = 150.2 images per second, accelerator alone.
 \newcommand{\thBoardIps}{150}
-% TODO(BOARD): measured with the previous model's blobs (268f85f714d3). The
-% schedule does not depend on the weights, so none of the above should move.
-% Re-run --repeat 100 once with the redeployed cards, and say that it did not.
 %
-% [MEASURED - NOT YET] the live camera loop (lab guide C5, 2026-10-22). It ran
-% on the board, but its console status line was not saved. Copy the console
-% on the next live run and fill these in. Until then they print as red TODOs.
-\newcommand{\thCamFps}{\TODO{live frame rate, from the console}}
-\newcommand{\thCamFrontMs}{\TODO{front-end ms per frame, from the console}}
+% [MEASURED] the live camera loop, 2026-12-15, docs/lab_notebook.md (later
+% still), checkpoint 147d289792f2: means over all 2,734 of vinecam's once-a-second
+% console lines, 30.06 fps and 23.90 ms. Webcam at 640x480 YUYV, NO MONITOR, so
+% the screen drawing is not in the loop. The camera offers 30 fps at that
+% size, so \thCamFps is the camera's rate, not the limit of the design: the
+% stages add up to 30.72 ms a frame - say so wherever it is quoted.
+\newcommand{\thCamFps}{30.1}
+\newcommand{\thCamFrontMs}{23.9}
 
 % --- the Tm/Tn design space (DD-013) --------------------------------------
 % [DERIVED] scripts/analyze_workload.py, "Tm/Tn sweep at constant P=512".

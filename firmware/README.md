@@ -33,7 +33,7 @@ the DMA can use.
 
 ## What is tested, and what is not
 
-**It has run on the board**, twice:
+**It has run on the board**, three times:
 
 - **Bare metal, 2026-10-07.** The ZCU104 booted over JTAG with the int8 `healthy_hl6025`
   image: logits `-4950 -6177 15185 -5486`, class 2 (Healthy), the same four integers as
@@ -42,14 +42,17 @@ the DMA can use.
   `accel_drv.c` and `preproc.c`. All four classes were bit-exact through the RGB path, and
   the healthy image through the int8 path too, at 6.659 ms per image
   ([`linux/README.md`](linux/README.md)).
+- **Under Linux, 2026-12-15**, the same application with the deployed model (`147d289792f2`).
+  All four classes were bit-exact through both the int8 and the RGB path, again at 6.659 ms per
+  image (mean of 1000 runs).
 
-Both are in `docs/lab_notebook.md`, under their dates. For the bare-metal application itself,
+All three are in `docs/lab_notebook.md`, under their dates. For the bare-metal application itself,
 the RGB image, the other three classes, the UART source and booting from the SD card are still
 unrecorded.
 
-Both runs used the **previous** model (`268f85f714d3`). Since 2026-10-23 the blobs, the golden sets
-and the known answers in `build/sdcard*/` are the leaf-split model's (DD-036): bit-exact in
-simulation, not yet run on the board. Restage the card before the next run.
+The first two runs used an **older** model (`268f85f714d3`). Since 2026-12-01 the blobs, the golden
+sets and the known answers in `build/sdcard*/` are `147d289792f2`'s (DD-037), the model of the third
+run. The bare-metal application has not run with it.
 
 The code was written before there was a board, so it is split so that the part most
 likely to be wrong can be checked without one:

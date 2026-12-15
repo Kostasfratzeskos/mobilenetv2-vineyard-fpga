@@ -44,8 +44,7 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MANIFEST = os.path.join(ROOT, "software", "export", "manifest.json")
-CKPT = os.path.join(ROOT, "software", "runs", "mobilenetv2_grape.pth")
-SCALES = os.path.join(ROOT, "software", "train", "quant_scales.json")
+RUNS = os.path.join(ROOT, "software", "runs")
 
 WIN = 256
 CROP_OFF = 16
@@ -85,13 +84,19 @@ def reference_executor(manifest):
     sys.path.insert(0, os.path.join(ROOT, "software", "train"))
     import export  # noqa: E402  (software/train/export.py)
 
-    sha = export.sha256_file(CKPT)
+    # The manifest names the checkpoint, so a redeploy needs no edit here. Its int8
+    # scales sit beside it: mobilenetv2_<name>.pth -> quant_scales_<name>.json.
+    ckpt_path = os.path.join(ROOT, *manifest["ckpt"].split("/"))
+    name = os.path.splitext(os.path.basename(ckpt_path))[0].replace("mobilenetv2_", "", 1)
+    scales_path = os.path.join(RUNS, f"quant_scales_{name}.json")
+
+    sha = export.sha256_file(ckpt_path)
     if sha != manifest["ckpt_sha256"]:
-        raise SystemExit(f"  {CKPT} is not the checkpoint the board's blobs come from "
+        raise SystemExit(f"  {ckpt_path} is not the checkpoint the board's blobs come from "
                          f"(sha {sha[:12]} vs manifest {manifest['ckpt_sha256'][:12]})")
-    model, ckpt = export.load_checkpoint(CKPT, map_location="cpu")
+    model, ckpt = export.load_checkpoint(ckpt_path, map_location="cpu")
     model.eval()
-    with open(SCALES, encoding="utf-8") as fh:
+    with open(scales_path, encoding="utf-8") as fh:
         scales = json.load(fh)
     act = {n: float(d["act_scale"]) for n, d in scales["layers"].items()}
     plan = export.build_plan(export.fuse_conv_bn(model).eval())

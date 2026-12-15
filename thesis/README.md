@@ -114,13 +114,13 @@ Two gaps block Chapter 10:
 1. **The 202 MHz figure is unattributed** (`docs/lab_notebook.md`, 2026-09-24, Phase 4).
    Either do the back-to-back re-run or quote 179.0 MHz and say why.
 2. **Part of Chapter 10 is not measured yet.** Measured on the board so far: the
-   bare-metal known answer (2026-10-07) and, under Linux (2026-10-22), all four known
-   answers bit-exact at 6.659 ms per image, with the live camera running. Those numbers
-   are `[MEASURED]` macros in `manual_numbers.tex` (`\thBoard*`). They were taken with
-   the previous model: repeating the known answers on the board with the redeployed one
-   is marked `TODO(BOARD)`. Still missing: the live loop's own numbers (`\thCamFps`,
-   `\thCamFrontMs` print as red TODOs until the console output of a live run is copied
-   in), the power of all three platforms, and the Raspberry Pi 4 and Jetson Nano
+   bare-metal known answer (2026-10-07, an older model) and, under Linux with the
+   deployed model (2026-12-15), all four known answers bit-exact at 6.659 ms per image,
+   the live camera loop at 30 fps, and 17 saved camera frames bit-exact against the
+   software model. The timing numbers are `[MEASURED]` macros in
+   `manual_numbers.tex` (`\thBoard*`, `\thCam*`). The `TODO(BOARD)` comments left in the
+   chapters not yet rewritten predate that run. Still missing: the live loop with a
+   monitor, the power of all three platforms, and the Raspberry Pi 4 and Jetson Nano
    comparison (DD-036). Each edge-device figure needs a report `scripts/thesis_numbers.py`
    can read before it can appear in the text.
 

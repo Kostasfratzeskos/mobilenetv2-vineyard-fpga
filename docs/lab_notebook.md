@@ -3361,3 +3361,208 @@ total       890,173 cycles   4.75 ms
 - **The Chapter 6 text around those macros**, left for the v2 rewrite with the author. The depthwise
   and stem sections still say the int8 products are "packed two to a slice", and the pointwise
   section still says that the depthwise matters "nearly as much".
+
+### 2026-12-15 (later) - The deployed model on the board: all four classes bit-exact on both image paths, 6.659 ms, and the live loop at 30 fps
+
+*From today's bench session, written while the live run was still going. Everything quoted below is
+from the PuTTY log, `C:\vineyard_lab\logs\putty-20261215-131344`, which is not in the repository.*
+
+This is the board re-run that DD-036 and DD-037 had left open. `147d289792f2` has now run on the
+ZCU104.
+
+#### What ran
+
+The card held the Linux image of 2026-10-22 (`BOOT.BIN`, `Image`, `system.dtb`,
+`rootfs.cpio.gz.u-boot`), the blobs and golden images of 2026-12-01, and the `vinecam` of 2026-12-13.
+The board came up as `xilinx-zcu104-20222`, and `modprobe uio_pdrv_genirq` was still needed. The card
+names its model, and so does the Leaf Blight softmax below: 74.2% is what these logits give with the
+current `QP_LOGIT_SCALE`.
+
+```
+# grep checkpoint EXPECTED.txt
+checkpoint   : 147d289792f29a10b6c60618726af226f6753bd9c3c83396e85b6c31eddc2a35
+```
+
+#### The known answers: 8 of 8
+
+```
+image: image_rgb.bin
+  256x256 RGB - preprocessed here, by preproc_rgb
+  logits:  -4780  -5173  19928  -9334
+  class : 2 = Healthy (100.0 %)
+  accelerator: 6.660 ms (image DMA + run)
+  PASS - all four logits and the class equal EXPECTED.txt, bit for bit
+```
+
+| golden set | logits, the same on both paths | class | int8 path | RGB path |
+|:--|:--|:--|:--|:--|
+| `gvlid_healthy_0002` | -4780 -5173 19928 -9334 | 2 Healthy | PASS | PASS |
+| `gvlid_esca_0007` | 701 8945 -6194 -3614 | 1 ESCA (99.8%) | PASS | PASS |
+| `gvlid_blackrot_0065` | 13022 -8193 -5804 1553 | 0 Black Rot | PASS | PASS |
+| `gvlid_blight_0003` | 2699 -5676 -810 4153 | 3 Leaf Blight (74.2%) | PASS | PASS |
+
+On 2026-10-22 only the healthy image had gone through the int8 path. Today all four did.
+
+#### How long it takes: the same as with the old model
+
+```
+accelerator: 6.659 ms mean, 6.658 min, 6.661 max over 100 runs (image DMA + run; the copy into the region is 0.160 ms more)
+accelerator: 6.659 ms mean, 6.657 min, 6.665 max over 1000 runs (image DMA + run; the copy into the region is 0.160 ms more)
+```
+
+| date | checkpoint | runs | mean | min | max |
+|:--|:--|--:|--:|--:|--:|
+| 2026-10-22 | `268f85f714d3` | 100 | 6.659 ms | 6.657 | 6.663 |
+| 2026-12-15 | `147d289792f2` | 100 | 6.659 ms | 6.658 | 6.661 |
+| 2026-12-15 | `147d289792f2` | 1000 | 6.659 ms | 6.657 | 6.665 |
+
+The mean did not move, as expected: the schedule does not depend on the weights or the image. So the
+6.41 ms prediction and the unattributed 0.25 ms of 2026-10-22 stand as they were.
+
+#### The live loop, with its numbers this time
+
+`./vinecam`, with a Creative Live! Cam Sync 1080p V at 640x480 YUYV and no monitor. These are the
+first 663 of the console's once-a-second status lines. Each line carries the values of the latest
+frame, except the frame rate, which `vinecam` smooths.
+
+| per frame | mean | median | min | max |
+|:--|--:|--:|--:|--:|
+| front end, on the A53 (YUV to RGB, resize, crop, quantise) | 23.90 ms | 23.8 | 23.6 | 24.5 |
+| copy into the DMA region | 0.160 ms | 0.16 | 0.16 | 0.20 |
+| accelerator (image DMA + run) | 6.662 ms | 6.66 | 6.66 | 6.70 |
+| loop | 30.06 fps | 30.1 | 29.8 | 30.3 |
+
+- **The camera sets the frame rate.** It offers 30 fps at this size (`vinecam --list`), which is
+  33.3 ms a frame. The three stages add up to 30.72 ms (derived), so the loop alone could reach about
+  32.5 fps.
+- **The front end is the largest stage, not the accelerator**: 3.6 times its time (derived), and 78%
+  of the 30.72 ms.
+- **There is little room left.** A monitor adds the drawing of the whole screen to every frame. That
+  was not measured, and only 2.6 ms are free (derived), so 30 fps with a monitor is not shown.
+- **The classes shown live are not an accuracy figure.** Nobody recorded what was in front of the
+  camera. For part of the run the answer wandered between classes at 30-50%. The model has no "not a
+  leaf" class, so it names one of the four whatever it is shown.
+
+#### What went wrong first
+
+- **The card was too small.** The first one tried had a 129.8 MB FAT partition labelled `PYNQ` and a
+  second, 15 GB partition. The files need about 150 MB without `image.ub.off` (104.6 MB of it the root
+  filesystem), so the copy stopped half way with "not enough space on the disk". The card that booted
+  has one partition (kernel log: `SC16G 14.8 GiB`, `mmcblk0: p1`).
+- **PuTTY was on the wrong port.** The board gives three COM ports, and it was first opened on the
+  second (COM7). The console was then logged from a new window. The Linux README already says to use
+  the first.
+- **The kernel found the card not cleanly unmounted** (`FAT-fs (mmcblk0p1): Volume was not properly
+  unmounted`). It did no harm that the known answers could show, but the card should be released with
+  `sync` and `poweroff`.
+
+#### Not done
+
+- **The frame check** (guide C7): no frame had been saved with `S` when this was written.
+- **The DisplayPort output.** `/dev/fb0` was absent again (no monitor detected at boot). The browser
+  view was not run.
+- **DD-036's timing protocol.** It asks for a warm-up, the median and the p95. `vinecam --repeat` prints
+  mean, min and max. The 1000 runs satisfy its minimum of 500.
+- **The bare-metal application** with this model: not run.
+- **Power**, on any platform, and the Jetson Nano.
+- **Thesis comments that still call the board run pending**: the outlines in `exper_eval.tex`,
+  `integration.tex` and `conclusion_and_future_work.tex`, and the source note in
+  `accelerator_design.tex` that explains the words "in principle". Left for those sections' v2
+  rewrite.
+
+#### Changed with this entry
+
+The README status, `firmware/README.md`, `firmware/linux/README.md`, `thesis/README.md`, a dated note in
+DD-037, and `thesis/manual_numbers.tex`: `\thBoardMaxMs` 6.663 -> 6.665, `\thBoardRuns` 100 -> 1000, and
+`\thCamFps` (30.1) and `\thCamFrontMs` (23.9) in place of their red TODOs. `\thBoardMs`, `\thBoardMinMs` and
+`\thBoardCopyMs` were measured again and did not change. Chapter 1 no longer says that its latency was
+measured with an earlier checkpoint.
+
+### 2026-12-15 (later still) - The frame check: 17 of 17 saved camera frames bit-exact, 15 of 17 classified right
+
+*The rest of the same bench session. The live run of the entry above ended after 83,415 frames with no
+accelerator error. 17 frames were saved with `S`, and the PC has now checked them. The frames and the
+log are outside the repository: `C:\vineyard_lab\frames\board_2026-12-15` (68 files, SHA-256 equal to
+the card's, plus `truth.txt`) and `C:\vineyard_lab\logs\putty-20261215-131344`.*
+
+#### The frame check (guide C7): 17 of 17
+
+`python scripts/check_camera_frame.py <dir>/vinecam_NNNN` on each frame, for example:
+
+```
+  [ ok ] window  (camfront.c vs torchvision Resize): all 196,608 values identical
+  [ ok ] tensor  (camfront + preproc.c vs torchvision + export.py): all 150,528 values identical
+  [ ok ] logits  [4569, 1953, -6893, 415] = the accelerator's, class 0 = Black Rot
+PASS - the board's answer for this frame is the model's answer
+```
+
+This is the first time the whole chain from a real camera frame to the four logits has been checked on
+the board. The YUV to RGB conversion stays outside it, as DD-035 says.
+
+**The checker had to be repaired first.** `check_camera_frame.py` still named
+`software/runs/mobilenetv2_grape.pth` (`268f85f714d3`) and that model's scales, and neither redeploy had
+changed it. Its own sha check would have refused to run. It now takes the checkpoint from
+`software/export/manifest.json` and the scales file of the same name beside it.
+
+#### What was shown, and what the board said: 15 of 17
+
+Photographs of GVLiD's **test** split, shown on a laptop screen in front of the webcam. The classes are
+the author's notes from the bench. The file names come from Windows' list of recently opened files,
+matched to the frames by time and by eye, and they agree with the notes on all 17.
+
+| frame | shown | board | from the file, on the PC |
+|:--|:--|:--|:--|
+| 0000 | Black Rot 0521 | Black Rot 85.2% | Black Rot 90.0% |
+| 0001 | Black Rot 0065 | Black Rot 98.1% | Black Rot 100.0% |
+| 0002 | Black Rot 0325 | Black Rot 93.0% | Black Rot 99.8% |
+| **0003** | **Black Rot 0337** | **ESCA 98.6%** | Black Rot 99.8% |
+| **0004** | **Black Rot 0145** | **ESCA 51.6%** | Black Rot 99.8% |
+| 0005 | ESCA 0418 | ESCA 98.9% | ESCA 100.0% |
+| 0006 | ESCA 0496 | ESCA 100.0% | ESCA 100.0% |
+| 0007 | ESCA 0767 | ESCA 99.9% | ESCA 100.0% |
+| 0008 | ESCA 0852 | ESCA 100.0% | ESCA 100.0% |
+| 0009 | Healthy 0178 | Healthy 98.7% | Healthy 100.0% |
+| 0010 | Healthy 0230 | Healthy 95.7% | Healthy 100.0% |
+| 0011 | Healthy 0828 | Healthy 100.0% | Healthy 100.0% |
+| 0012 | Healthy 0936 | Healthy 98.9% | Healthy 100.0% |
+| 0013 | Leaf Blight 0007 | Leaf Blight 97.5% | Leaf Blight 79.4% |
+| 0014 | Leaf Blight 0303 | Leaf Blight 99.9% | Leaf Blight 100.0% |
+| 0015 | Leaf Blight 0241 | Leaf Blight 93.3% | Leaf Blight 94.7% |
+| 0016 | Leaf Blight 0181 | Leaf Blight 99.9% | Leaf Blight 100.0% |
+
+The last column is `export.py`'s integer model on the original photograph (scratch script).
+
+- **The two errors are not the accelerator's.** The software model gives the same four logits on those
+  two frames, and it classifies both original photographs correctly. What differs is the picture: the
+  screen is tilted, two reflections cover part of it, and the ceiling is in view. Which of these
+  matters was not tested.
+- **15 of 17 is not an accuracy figure.** There are 17 frames, and the author chose when to save. At
+  least one photograph was opened and not saved: Black Rot 0307. In the 423 status lines between it and
+  the next photograph the board answered Healthy 321 times, ESCA 101 and Black Rot once. What was in view
+  then was not noted. The accuracy on field photographs stays the 99.37% of the GVLiD test split.
+- Both errors are Black Rot, the class with the fewest field photographs in training (DD-037).
+
+#### The whole live run
+
+All 2,734 status lines. The means are those of the 663-line snapshot above: front end 23.90 ms (23.6 to
+25.2), copy 0.160 ms (0.16 to 0.21), accelerator 6.662 ms (6.66 to 6.76), loop 30.06 fps (29.8 to 30.3).
+
+**Stopping it needed the webcam's plug.** `Q` did not end the run, although `S` had worked 17 times. The
+cause was not found. Unplugging the camera ended it cleanly, as the code intends:
+
+```
+[ 3994.881889] usb 1-1: USB disconnect, device number 2
+  ERROR: the camera stopped (unplugged?)
+  83415 frame(s) classified
+```
+
+#### Not done
+
+- The "not done" list of the entry above, without its first item.
+- The same photographs shown straight on and without reflections, to see whether the two Black Rot
+  errors go away.
+
+#### Changed with this entry
+
+`scripts/check_camera_frame.py`, `firmware/linux/README.md`, `thesis/README.md`, a dated note in DD-035, and
+the source comment of `\thCamFps` and `\thCamFrontMs` (their values do not change).
