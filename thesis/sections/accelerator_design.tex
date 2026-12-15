@@ -14,7 +14,7 @@
 % readable. Resist pulling them back in.
 %
 % REWRITE v2, started 2026-12-14 with the author, section by section (branch
-% thesis-writing-v2). Done: the chapter introduction; 6.1. Agreed structure, with
+% thesis-writing-v2). Done: the chapter introduction; 6.1; 6.2 (intro). Agreed structure, with
 % word targets that are soft - the author keeps material where cutting it
 % would cost understanding:
 %   6.1  Architecture Overview (sec:arch-overview), ~800; absorbs the old
@@ -186,38 +186,39 @@ vectors of the integer-only software model and without any controller present
 built the input windows by hand, an executable specification of the feeders that later
 generated the same windows in hardware.
 
-\section{Parallelizing the Compute Engines}
+\section{Compute Engines}
 \label{sec:parallelism}
+% SOURCES (v2, 2026-12-14): lab notebook 2026-07-26/27 (conv1x1.v one MAC per cycle,
+%   dwconv3x3.v one output element per cycle); \thLatencySeq / \thSpeedupSeq in
+%   manual_numbers.tex (299562112 / 952062 = 315, compute cycles only); lab notebook
+%   2026-08-02 (activations on chip -> compute-bound; Section 5.7.2 must show it);
+%   DD-013 (Tm x Tn), DD-014 (Tc, the nine taps; 6.9% of the MACs, 79% of the run at
+%   Tc = 1), DD-016 (TS, 27 taps), DD-015 (R; R = Tm is 6.2.4's result, not stated here).
 
-The first implementation of the engines was sequential: each engine performed
-one multiply-accumulate (MAC) operation per clock cycle. A single MobileNetV2
-inference costs \thMacsM{} million MAC operations. The total quoted here is the
-whole-network figure of Section~\ref{sec:mac-dist}, which includes the global
-average pool's accumulations even though they carry no multiply, because a
-sequential engine pays a cycle for each of them exactly as it does for a
-multiply-accumulate. At one MAC per cycle the baseline therefore needs as many
-cycles as it has MACs, a latency of \SI{\thLatencySeq}{\second} at
-\MHz{\thClkBoard} --- some \thSpeedupSeq$\times$ slower than the design this
-chapter goes on to describe. A sequential design also leaves almost all of the
-device's DSP48E2 slices idle, although those slices are the FPGA's principal
-resource for parallel arithmetic.
+The first engines of this design were sequential: the pointwise engine performed one
+multiply-accumulate (MAC) operation per cycle, and the depthwise engine produced one
+output element per cycle. If every MAC took one cycle, an inference would need
+\thMacsM{} million cycles, or \SI{\thLatencySeq}{\second} at \MHz{\thClkBoard}, which is
+\thSpeedupSeq{} times the compute cycles of the final design. Such a design also leaves
+almost all of the device's \thDspDevice{} DSP48E2 slices idle. Because the activations
+stay on chip, the accelerator is compute-bound (Sections~\ref{sec:roofline}
+and~\ref{sec:roofline-analysis}): its performance is set by the number of MACs it
+completes per cycle, so the engines had to be parallelised.
 
-Parallelizing the engines was therefore necessary to reach the performance
-target of this work. The same form of parallelism cannot be applied to every
-engine, however, because each layer type exposes parallelism along different
-loop dimensions. A pointwise convolution reduces over its input channels, and
-every input activation is reused by all output channels; parallelism therefore
-pays along both dimensions at once, as $T_m = 32$ output channels each
-accumulating $T_n = 16$ input channels per cycle --- the $32 \times 16$ array
-of Section~\ref{sec:pw-array}. A depthwise convolution, in contrast, convolves
-each channel independently with its own filter: no output channel sees more
-than one input channel, so there is no cross-channel reduction to parallelize
-and the channel count is the only axis available, which makes the depthwise
-engine one-dimensional at $T_c = 16$ channels. Whether that engine should be
-separate from the pointwise array at all is a further question --- the two
-never run concurrently and could in principle share multipliers --- and
-Section~\ref{sec:dw-engine} answers it. The following subsections describe each
-engine in detail and justify its degree of parallelism.
+Each layer type offers different loops to unroll (Section~\ref{sec:tiling}). The
+pointwise array unrolls $T_m$ output channels and $T_n$ input channels. The depthwise
+engine unrolls $T_c$ channels and the nine taps of each $3 \times 3$ window; it has no
+reduction across channels to unroll, because a depthwise convolution has none. The stem
+engine unrolls $T_s$ output channels (the RTL parameter \texttt{TS}) and the 27 taps of
+its $3 \times 3 \times 3$ window. Finally, the shared requantisation stage processes $R$
+accumulators per cycle.
+
+Sections~\ref{sec:pw-array} to~\ref{sec:stem-engine} size the three convolution engines,
+Section~\ref{sec:requant-lanes} sizes the requantisation stage, and
+Section~\ref{sec:widths} sets the widths of the datapath. Each factor is chosen with a
+cycle model of the whole network rather than from each layer type's share of the MACs,
+because the two can differ widely, as Section~\ref{sec:dw-engine} shows.
+
 \subsection{Pointwise Convolution: A \texorpdfstring{$32 \times 16$}{32x16} MAC Array}
 \label{sec:pw-array}
 % \DD{013}. Tm=32 output lanes x Tn=16 input channels = 512 MAC/cycle, chosen

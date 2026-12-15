@@ -157,11 +157,12 @@
 % [DERIVED] same run, "where the tail-padding goes": 44,758 of 568,088 cycles
 % are zero-padded tail tiles. This is 100 - \thPwUtil, from the other side.
 \newcommand{\thPwWastePct}{7.9}
-% [DERIVED] 2.27 ms pointwise of 4.81 ms modelled total, from the same script's
-% depthwise table at Tc=16. Quoted as a SHARE on purpose: the script's absolute
-% milliseconds are at 250 MHz, which this design does not reach (\thClkBoard),
-% whereas the ratio is clock-independent.
-\newcommand{\thPwRuntimePct}{47}
+% [DERIVED] 568,088 of the 890,173 modelled cycles, from the same script's
+% depthwise section ("where the time goes at Tc=16, Ts=8"). A share of the
+% MODEL, which leaves out the residual adds, the pooling and the drains; of the
+% measured \thCycles{} the same 568,088 are 59.7%. Corrected 2026-12-15: it was
+% 47, with the stem still at one output channel per cycle instead of TS=8.
+\newcommand{\thPwRuntimePct}{64}
 % [ESTIMATED] DD-013, "a pixel-parallel fallback for layers with OC < Tm, which
 % recovers only 2.2%". NOTE: unlike every other figure in this block, the sweep
 % behind this one is NOT in analyze_workload.py - it exists only in DD-013's
@@ -171,16 +172,19 @@
 % --- the depthwise sizing (DD-014) ----------------------------------------
 % [DERIVED] scripts/analyze_workload.py, "depthwise cost" table. Shares of the
 % modelled inference time, not of the MACs - the whole point of DD-014 is that
-% the two differ. Quoted as SHARES for the same reason as \thPwRuntimePct: the
-% script's absolute milliseconds are at 250 MHz, a clock this design does not
-% reach, while the ratios are clock-independent. Reproduced 2026-10-12.
-\newcommand{\thDwShareSeq}{79}          % Tc=1, one output element per cycle
-\newcommand{\thDwShareEight}{33}        % Tc=8
-\newcommand{\thDwShare}{19}             % Tc=16 - DD-014's choice
-\newcommand{\thDwShareThirtyTwo}{11}    % Tc=32, for twice the slices
-% [DERIVED] same table: Tc*K*K = 144 multipliers, packed two int8 products per
-% DSP48E2. The slice count, not the multiplier count.
-\newcommand{\thDwDsp}{72}
+% the two differ. Quoted as SHARES because a ratio does not depend on the clock.
+% The other engines are as built: the pointwise array, and the stem at TS=8.
+% Corrected 2026-12-15: these were 79 / 33 / 19 / 11, DD-014's own table, which
+% has the stem at one output channel per cycle. The choice of Tc=16 stands.
+\newcommand{\thDwShareSeq}{85}          % Tc=1, one output element per cycle
+\newcommand{\thDwShareEight}{42}        % Tc=8
+\newcommand{\thDwShare}{26}             % Tc=16 - DD-014's choice
+\newcommand{\thDwShareThirtyTwo}{15}    % Tc=32, for twice the slices
+% [MEASURED] build/bd_187p5_explore/utilization_hier.rpt, dw_feeder: 144 DSP
+% blocks, one per multiplier (Tc*K*K = 16*9). Corrected 2026-12-15: it was 72,
+% which assumed two int8 products per DSP48E2; packing was never implemented
+% (DD-018).
+\newcommand{\thDwDsp}{144}
 % [DERIVED] same script, "stride-2 depthwise layers": features.2/4/7/14.conv.1.0,
 % 4 of the \thDwLayers{} depthwise layers, each with an input grid 4x its output.
 \newcommand{\thDwStrideTwo}{4}
@@ -193,28 +197,24 @@
 \newcommand{\thDwInputFactor}{1.63}
 
 % --- the stem sizing (DD-016) ---------------------------------------------
-% [ESTIMATED] DD-016's TS sweep. NOTE: unlike the Tm/Tn and Tc sweeps, this one
-% is NOT in analyze_workload.py - the script only computes the stem at one
-% element per cycle (sec_depthwise, `stem_c`). The table survives in DD-016 and
-% in stem_array.v's header alone.
-%
-% Quoted as SHARES of the modelled total, which is both clock-independent and
-% DD-016's own idiom ("the stem climbs back to 15% of runtime" for TS=4, which
-% is 0.55/3.76). Do not quote DD-016's absolute milliseconds: its 401,408
-% cycles are printed by the script as 1.61 ms at 250 MHz, but the table calls
-% the same figure 1.76 ms. One of the two is wrong and nobody has resolved it.
-% TODO: add the TS sweep to analyze_workload.py and settle the discrepancy.
+% [DERIVED] scripts/analyze_workload.py stem, "stem cost" (in the script since
+% 2026-12-15; it reproduces all six rows of DD-016's table at 250 MHz). Quoted
+% as SHARES of the modelled total, which do not depend on the clock. The
+% milliseconds in the comments below are DD-016's, at 250 MHz: do not quote
+% them. Its 401,408 cycles (1.61 ms) are the compute alone; the 1.76 ms of its
+% table also counts the input stream, 439,489 cycles. Both are right.
 \newcommand{\thStemShareSeq}{35}        % TS=1,  1.76/4.97
 \newcommand{\thStemShareFour}{15}       % TS=4,  0.55/3.76
 \newcommand{\thStemShare}{10}           % TS=8,  0.35/3.56 - DD-016's choice
 \newcommand{\thStemShareSixteen}{7}     % TS=16, 0.25/3.46
-% [ESTIMATED] same table, 1.76 / 0.35. It is 5x and NOT 8x: past the knee the
+% [DERIVED] same table, 439,489 / 88,257. It is 5x and NOT 8x: past the knee the
 % input stream, not the compute, is the limit - which is the whole of DD-016's
 % argument. A draft of \cref{sec:stem-engine} once claimed a linear 8x here.
 \newcommand{\thStemSpeedup}{5}
-% [DERIVED] TS * CIN * K * K = 8 * 27 = 216 multipliers, packed two int8
-% products per DSP48E2.
-\newcommand{\thStemDsp}{108}
+% [MEASURED] build/bd_187p5_explore/utilization_hier.rpt, stem_feeder: 216 DSP
+% blocks, one per multiplier (TS * CIN * K * K = 8 * 27). Corrected 2026-12-15:
+% it was 108, which assumed int8 packing (see \thDwDsp).
+\newcommand{\thStemDsp}{216}
 
 % --- the requantize-lane count (DD-015) -----------------------------------
 % [DERIVED] scripts/analyze_workload.py requant, "requantize parallelism".
@@ -228,12 +228,15 @@
 \newcommand{\thRqStalledSixteen}{1}     % layers stalled at R=16 (features.2.conv.0.0)
 % [DERIVED] R=32 lanes x 2 DSP48E2 per 26x32 multiply.
 \newcommand{\thRqDsp}{64}
-% [DERIVED] the pointwise array's own slices: P = Tm*Tn = 512 int8 MACs packed
-% two per DSP48E2. Agrees with DD-015's budget breakdown ("array 256").
-\newcommand{\thPwDsp}{256}
+% [MEASURED] build/bd_187p5_explore/utilization_hier.rpt, pe_array: 512 DSP
+% blocks, one per MAC (P = Tm*Tn). Corrected 2026-12-15: it was 256, DD-015's
+% budget figure, which assumed int8 packing (see \thDwDsp). With \thDwDsp,
+% \thStemDsp, \thRqDsp and the classifier tail's 8 it makes \thDspBoard (944).
+\newcommand{\thPwDsp}{512}
 %
 % [ESTIMATED] out_stage.v's header and docs/lab_notebook.md: the DSP budget
-% PREDICTED in September 2026 with and without a shared output stage.
+% PREDICTED in September 2026 with and without a shared output stage. Both
+% assume int8 packing, which was never implemented.
 % IMPORTANT: these are predictions from before the pipelining work, not
 % measurements. The measured figure for the finished design is
 % \thDspAccelAxi{} (\thDspPctAccelAxi\%). Always say "predicted" when quoting

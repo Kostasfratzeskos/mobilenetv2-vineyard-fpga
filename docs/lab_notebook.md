@@ -3350,11 +3350,14 @@ total       890,173 cycles   4.75 ms
   sweep. The roofline's ridge point now uses one MAC per DSP, so it falls from 72 to 27 MAC/byte at
   12 GB/s. The verdict is the same, compute-bound. `thesis_numbers.py --stdout` is identical before
   and after.
+- `thesis/manual_numbers.tex`, eight macros and their source comments: `\thPwRuntimePct` 47 -> 64;
+  `\thDwShareSeq` / `\thDwShareEight` / `\thDwShare` / `\thDwShareThirtyTwo` 79 / 33 / 19 / 11 ->
+  85 / 42 / 26 / 15; `\thPwDsp` / `\thDwDsp` / `\thStemDsp` 256 / 72 / 108 -> 512 / 144 / 216. The
+  stem shares (35 / 15 / 10 / 7) do not move.
 - The DD entries are not changed. No decision moves, and they record what was known at the time.
 
 #### Not done
 
-- **`thesis/manual_numbers.tex` and Chapter 6 still carry the old figures**, left for the v2 rewrite
-  with the author: `\thPwRuntimePct` 47 (now 64), `\thDwShareSeq` / `Eight` / `\thDwShare` /
-  `ThirtyTwo` 79 / 33 / 19 / 11 (now 85 / 42 / 26 / 15), and `\thPwDsp` / `\thDwDsp` / `\thStemDsp`
-  256 / 72 / 108 (now 512 / 144 / 216). The stem shares (35 / 15 / 10 / 7) do not move.
+- **The Chapter 6 text around those macros**, left for the v2 rewrite with the author. The depthwise
+  and stem sections still say the int8 products are "packed two to a slice", and the pointwise
+  section still says that the depthwise matters "nearly as much".
