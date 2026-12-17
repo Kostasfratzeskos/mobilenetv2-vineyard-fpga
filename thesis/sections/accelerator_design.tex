@@ -227,10 +227,9 @@ because the two can differ widely, as Section~\ref{sec:dw-engine} shows.
 %   rq_bank.v (the bias); wgt_dma.v and wgt_buffer.v, "tail contract" (the zeros are
 %   written by the DMA, not by the feeder); build/bd_187p5_explore/utilization_hier.rpt
 %   (512 DSPs), DD-021 variant D (where the adder tree goes).
-% DD-013 explains the split by "expand layers wide on input". That is the wrong way
-%   round: the early expansions have IC = 16 or 24 and the early PROJECTIONS are the wide
-%   ones. Per layer (2026-12-15), 64x8 loses its cycles mostly in the projections and 8x64
-%   mostly in the expansions. The decision and its four utilisations stand.
+% DD-013's rationale was corrected on 2026-12-17: the early expansions are narrow on input
+%   (IC = 16, 24), not wide. Per layer, 64x8 loses its cycles mostly in the projections,
+%   8x64 and 16x32 mostly in the expansions. The decision and its utilisations stand.
 
 Pointwise convolutions perform \thPwMacPct\% of the MACs of the network
 (Section~\ref{sec:mac-dist}), so the pointwise engine was the first to be parallelised.

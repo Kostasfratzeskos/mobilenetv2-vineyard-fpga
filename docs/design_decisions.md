@@ -151,15 +151,25 @@ argmax over the 4 int16 logits is the predicted class.
 - Rationale: ran the cycle model `HW · ceil(OC/Tm) · ceil(IC/Tn)` over all 35 pointwise
   layers. 32×16 reaches **92.1%** utilization; 16×32 gives 88.6%, 64×8 gives 74.9% and
   8×64 gives 66.1%. The Tn=8 argument only looked at the *input* dimension: with P fixed,
-  Tn=8 forces Tm=64, which wrecks the *output* dimension, because MobileNetV2's bottleneck
-  layers are narrow on output (OC = 16, 24, 32, 96) while the expand layers are wide on
-  input. Small Tm + large Tn matches that asymmetry. 32×16 also beats 16×32 on cost:
-  128-bit activation broadcast instead of 256, adder tree of depth 4 instead of 5. Weight
-  bandwidth (4096 bit/cycle) is identical for every split since Tm·Tn is constant.
+  Tn=8 forces Tm=64, which wrecks the *output* dimension. The early layers have the most
+  pixels and the fewest channels, and they are narrow on both sides: the projections on
+  output (OC = 16, 24), which penalizes a large Tm, and the expansions on input (IC = 16,
+  24), which penalizes a large Tn. Neither factor can be large, and 32×16 is the best
+  balance: 64×8 loses most of its cycles in the projections, 8×64 and 16×32 in the
+  expansions. What separates the two middle splits is mainly one layer,
+  features.2.conv.0.0 (112×112, IC=16), where Tn=32 leaves half of the taps idle. 32×16
+  also beats 16×32 on cost: 128-bit activation broadcast instead of 256, adder tree of
+  depth 4 instead of 5. Weight bandwidth (4096 bit/cycle) is identical for every split
+  since Tm·Tn is constant.
 - Alternatives considered: 64×8 (the earlier proposal, 23% slower); 16×32 (close on
   cycles, worse on broadcast width); a pixel-parallel fallback for layers with OC < Tm,
   which recovers only 2.2% for a substantial control complication — rejected.
 - Revisit if: the network is retrained with different channel widths, or P changes.
+- **Correction, 2026-12-17 (the decision and the four utilizations stand).** The rationale
+  used to say that the expand layers are "wide on input" and that "small Tm + large Tn
+  matches that asymmetry". Both were wrong. The early expand layers are narrow on input,
+  and the rule would have favoured 16×32 and 8×64, which score lower than 32×16. The
+  per-layer losses come from a scratch run of `pw_cycles` in `analyze_workload.py`.
 
 ### DD-014 — Dedicated depthwise engine with Tc=16 channels in parallel
 - Status: Accepted
