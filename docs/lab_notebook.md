@@ -218,8 +218,7 @@ wrote quant_scales.json  (53 layers)
     32x16 = 92.1%, 16x32 = 88.6%, 64x8 = 74.9%, 8x64 = 66.1%. The old note in the design doc
     argued for Tn=8 because 8 divides every channel count - true, but it only looks at the INPUT
     dimension. With P fixed, Tn=8 forces Tm=64, and MobileNetV2's bottleneck layers are narrow on
-    output (OC = 16, 24, 32, 96), so the output dimension is where you lose. Small Tm + large Tn
-    matches the network's asymmetry. mac_lane.v needs no change.
+    output (OC = 16, 24, 32, 96), so the output dimension is where you lose. 
   - The remaining 7.9% of tail padding sits in five early layers with big H*W. A pixel-parallel
     fallback for OC < Tm recovers only 2.2% for real control complexity - rejected, and recorded
     as a measured cost rather than an unknown.
